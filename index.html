@@ -120,6 +120,7 @@
      further up the phone than the right one, which is doing bar-and-arc work. */
   #padL{ margin-bottom:2cm }
   #fanL{ width:172px; height:172px }
+  #fanL{ overflow:visible }   /* build 128: at 15 degrees the wedges' outer tips reach ~5 units past the box */
   #fanR{ width:184px; height:184px }
   .wedge{ fill:rgba(20,11,40,.92); stroke:rgba(124,58,237,.75); stroke-width:2.5;
           transition:fill .05s linear }
@@ -596,6 +597,9 @@
   @keyframes tutGlow{ 0%,100%{ filter:drop-shadow(0 0 2px #21e6ff) }
                       50%{ filter:drop-shadow(0 0 12px #21e6ff) drop-shadow(0 0 5px #21e6ff) } }
   .tutHint{ animation:tutGlow .9s ease-in-out infinite }
+  /* build 125: MIDDLE - the WHEEL's middle strip pulses in its own colour */
+  @keyframes tutMidGlow{ 0%,100%{ fill:rgba(124,58,237,.18); stroke:rgba(167,140,255,.6) } 50%{ fill:rgba(124,58,237,.55); stroke:#e0d6ff } }
+  .wedge.mid.tutHint{ animation:tutMidGlow .9s ease-in-out infinite }
   #tutCard{ position:absolute; box-sizing:border-box; padding:.8em 1em .9em; border-radius:12px;
             background:rgba(8,4,18,.93); border:2px solid #21e6ff; color:#cfd6ff; text-align:center;
             box-shadow:0 0 22px rgba(33,230,255,.5), inset 0 0 0 1px rgba(255,255,255,.14);
@@ -697,6 +701,7 @@
   <div id="padDrive">
     <div id="padL">
       <svg id="fanL" class="fanpad" viewBox="0 0 218 218" aria-label="steering">
+        <g id="wTilt" transform="rotate(-30 109.2 109.2)">   <!-- build 127: turned to WHEEL_ANG (128: 15 deg), see wheelAngApply() -->
         <polygon id="wLeft"  class="wedge steer" points="123.4,41.4 41.4,123.4 6.0,88.0 25.8,25.8 88.0,6.0"/>
         <polygon id="wRight" class="wedge steer" points="177.1,95.1 95.1,177.1 130.5,212.5 192.7,192.7 212.5,130.5"/>
         <polygon id="wUp"    class="wedge mid"   points="140.4,35.7 182.8,78.1 78.1,182.8 35.7,140.4"/>
@@ -711,13 +716,14 @@
         <path class="ridge" d="M60.8,125.1 L93.3,157.7"/>
         <path class="ridge" d="M54.8,131.2 L87.3,163.7"/>
         <path class="ridge" d="M48.8,137.2 L81.3,169.7"/>
+        </g>
         <g class="wheelicon" transform="translate(109.2,109.2)">
           <circle r="13"/>
           <circle r="4.2" class="hub"/>
           <path d="M0,-13 L0,-4.2 M-11.3,6.5 L-3.6,2.1 M11.3,6.5 L3.6,2.1"/>
         </g>
-        <text class="wlab ar" x="49.8" y="49.8">&#9664;</text>
-        <text class="wlab ar" x="168.6" y="168.6">&#9654;</text>
+        <text class="wlab ar" id="wArL" x="28.1" y="87.5">&#9664;</text>
+        <text class="wlab ar" id="wArR" x="190.3" y="130.9">&#9654;</text>
       </svg>
     </div>
     <div id="padR">
@@ -762,7 +768,7 @@ function useWorld(){ ctx = ctxW; }
 function useTop(){ ctx = ctx2; }
 var wBlank = true;                 /* the world layer is empty (the garage covers the stage) */
 var W = 800, H = 500; // Base logical resolution
-var BUILD_NO = 123;     /* build 99: Carlos's 2nd garage notes (classic lock, bigger NEW dot, green 'changed' dot, MODS, Q / E chevrons). Bump it with every build. */
+var BUILD_NO = 135;     /* build 99: Carlos's 2nd garage notes (classic lock, bigger NEW dot, green 'changed' dot, MODS, Q / E chevrons). Bump it with every build. */
 
 /* ------------------------------------------------------------------
    TYPE SCALE  (2026-09-04)
@@ -870,7 +876,7 @@ var CAR_W = 0.26;                 // car width in road units (road spans -1..1)
    when the two sprites start to overlap on screen, not before */
 var HIT_FRONT = 270;
 var HIT_BACK  = 215;
-var DRIFT_HOLD = 0.80;  // throttle+brake settles here: drifting costs 20% of top speed
+var DRIFT_HOLD = 0.85;  // throttle+brake settles here: drifting costs 15% of top speed (build 128, Carlos: was 0.80)
 var MAX_HULL   = 4;      // default only; the chassis decides the real cap
 var WEAVE_EVERY= 5;      // a van reconsiders its lane this often
 var WEAVE_TTC  = 1.7;    // ...but never inside this many seconds of you
@@ -930,6 +936,22 @@ var NM_FILL_HI  = 0.07;   // bar share for x1.5 (a paint-scraping pass)
 var DR_RATE     = 0.198;  // bank per second at a full-strength bend
 var DR_MIN_SPD  = 0.78;   // share of maxS below which a drift pays nothing
 var DR_MIN_BEND = 0.18;   // share of S_PEAK below which the road reads straight
+/* build 130 (Carlos 11-20): THE BEND THROWS YOU OFF THE ROAD (CLASSIC driving). Up to 129 the push was 4-15 % of what
+   plain steering can do, so a player who never steered stayed on the road through every bend. Now the sharpest VAPOR bend
+   (S_PEAK) at full speed pushes BEND_PK road half-widths a second (road = -1..1; plain steering at full speed = 0.90 x grip),
+   so: no steering from the inner lane = off the road in ~2-3 s; steering into the bend from the start = pushed out to the
+   outer lane (his two targets, on the tutorial's D3 bend). Drifting (1.85x steering, 85 % speed) or braking holds the line.
+   The push follows your share of top speed with the old curve (0.007 + 0.024 x share^1.5), so it is the same on every lap and
+   chassis (the old one grew with raw speed); a zone's sharper bends (Z().curve) still push harder, but its old extra gain
+   (Z().cf: ALIEN 2, HAUNTED 1.5, made for the weak push) only counts BEND_ZCF of the way. BEND130 false = 129's push. */
+var BEND130 = true;
+var OVR131 = true;   /* build 131 (Carlos 11-21): GARAGE is back on GAME OVER (the run is over); pause still has none */
+function garHere(){ return state==='title' || (OVR131 && state==='gameover'); }
+var BEND_PK = 1.90;   /* build 131 (Carlos 11-21): 130's 1.58 felt a bit weak, +20 % */
+var BEND_ZCF = 0;
+function bendPush130(sp){
+  return curSlope/S_PEAK*BEND_PK*sp*(0.007 + 0.024*Math.pow(sp,1.5))/0.031*(1 + (Z().cf - 1)*BEND_ZCF);
+}
 var PW    = CAR_W * PPU_CAR;      // drawn width == hitbox width
 var CP_BONUS   = 32;   // (legacy) the real award now scales with the leg
                        // CLOCK_CAP removed 2026-08-18 — see the checkpoint block
@@ -1229,7 +1251,11 @@ function lapLength(l){
    and then drains. The run has an ending again.
    Too harsh? Raise the 1.16 floor: 1.20 gives -2.6s/lap late, 1.24 ~breaks even. */
 function cpMult(l){      return Math.max(1.16, 1.60 - (l-1)*0.055); }
-function cpBonus(l){     return Math.round(lapLength(l)/maxSpeedFor(l)*cpMult(l)); }
+/* build 129 (Carlos 11-20): lap time is a fast chassis' real benefit. The award used to divide by YOUR top speed, so a
+   faster chassis got less time and gained nothing on the clock. Now a chassis faster than BALANCED gets BALANCED's time
+   (a faster lap banks the difference); a slower one (TANK) keeps its own, as before (his pick: nobody gets less). */
+var CP129 = true;
+function cpBonus(l){     return Math.round(lapLength(l)/(maxSpeedFor(l)/(CP129 ? Math.max(1, CH_().spd) : 1))*cpMult(l)); }
 /* Two slopes, not one. Every curve in this block used to flatten at lap 7,
    which is why laps 9 and 10 played identically to 7 — measured at 2.14 cars
    passed per second and 11.3 cars on the road ahead, flat forever. The second
@@ -1240,6 +1266,36 @@ function cpBonus(l){     return Math.round(lapLength(l)/maxSpeedFor(l)*cpMult(l)
    and maxCluster measured a 0% rejection rate at every lap, so they are not
    the lever and are left alone. */
 function trafficTop(l){  return trafficTop0(l)*phTrafK(l); }   /* build 121: late laps faster (PH.tr) */
+/* build 128 (Carlos 11-20): TRAFFIC FOLLOWS YOUR CAR. The fastest car of a lap is a share of YOUR top speed that
+   lap (maxSpeedFor: the chassis and the easy laps 1-3 included): TR_LO on lap 1, rising evenly to TR_HI on lap
+   TR_LAP, then TR_HI for good. Each car gets TR_MIN..1 of it, so the average car is (TR_MIN+1)/2 of the fastest.
+   TR_HI sits under DRIFT_HOLD (0.85) on purpose: a drift at full speed still out-runs every car.
+   The CARS ON THE ROAD (cars per distance ahead) stay 127's at every lap: BALANCED with 127's defaults (late
+   +45 % lap 3 -> 7, density 0.80 from lap 7 on). A car stays on the road ahead for ~50,000 / closing speed, so
+   the spawn gap is 127's x 127's closing speed / the new one. Every chassis gets that same road, a faster one
+   just drives it sooner. TR128 false = 127's traffic (the lab's LATE TRAFFIC sliders only work then). */
+var TR128  = true;
+var TR_LO  = 0.45;   /* lap 1: the fastest car = 45 % of your top speed */
+var TR_HI  = 0.77;   /* lap TR_LAP and later: 77 % (build 131, Carlos: 82 % ran almost as fast as him on laps 7-12) */
+var TR_LAP = 7;      /* the last lap traffic gets faster */
+var TR_MIN = 0.80;   /* the slowest car of a lap = 80 % of that lap's fastest (127: 0.55) */
+function trFrac(l){ return l>=TR_LAP ? TR_HI : TR_LO + (TR_HI-TR_LO)*Math.max(0,l-1)/(TR_LAP-1); }
+function trTop(l){  return maxSpeedFor(l)*trFrac(l); }
+function tr127R(l){ var D=PH_DEF, a=D.ra-1, b=Math.max(a+1,D.rb); return l<=a ? 0 : (l>=b ? 1 : (l-a)/(b-a)); }
+function tr127Gap(l){       /* 127's spawnGap with 127's defaults */
+  var D=PH_DEF, r=tr127R(l), g = l<=7 ? Math.max(0.36, 0.83 - (l-1)*0.078) : Math.max(0.20, 0.36 - (l-7)*0.020);
+  if (r>0){ var top0=trafficTop0(l), v=Math.min(14800, 11500+(l-1)*640);
+    g *= ((v-0.775*top0)/Math.max(1, v-0.775*top0*(1+D.late*r))) / (1+(D.dens-1)*r); }
+  return (EASY_ON && l>=1 && l<=3) ? g*EASY_GAP[l-1] : g;
+}
+function tr127Close(l){     /* 127: BALANCED's closing speed on its average car (laps 1-3 eased) */
+  var v=Math.min(14800, 11500+(l-1)*640)*((EASY_ON && l>=1 && l<=3) ? EASY_SPD[l-1] : 1);
+  return v - 0.775*trafficTop0(l)*(1+PH_DEF.late*tr127R(l));
+}
+function trGap(l){          /* 127's cars on the road at the new speeds */
+  var close = maxSpeedFor(l)*(1 - trFrac(l)*(TR_MIN+1)/2);
+  return tr127Gap(l)*tr127Close(l)/Math.max(1, close);
+}
 function trafficTop0(l){ return l<=6 ? Math.min(6600, 3800 + (l-1)*560)
                                      : Math.min(7400, 6600 + (l-6)*115); }
 /* Density. Lap 1 was 0.83 cars a second — one car every 1.2 seconds spread
@@ -1253,6 +1309,7 @@ function trafficTop0(l){ return l<=6 ? Math.min(6600, 3800 + (l-1)*560)
    and going past it means raising maxCluster to 4, which throws away the
    guarantee that a gap exists at all. Do not. */
 function spawnGap(l){
+  if (TR128) return trGap(l);   /* build 128 */
   var g = l<=7 ? Math.max(0.36, 0.83 - (l-1)*0.078)
                : Math.max(0.20, 0.36 - (l-7)*0.020);
   g*=phGapK(l);                 /* build 121: the same cars on screen with faster late traffic (PH.tr) */
@@ -1372,14 +1429,14 @@ var STR={
     CHECKPOINT:'CHECKPOINT',
     LOGO_A:'VAPOR', LOGO_B:'LANE',
     HINT2:'Pick up power-ups and health along the way.',
-    HINT3:'Drift through the bends for better grip.',
-    PRESS_DRIVE_TOUCH:'TAP DRIVE BELOW', PRESS_DRIVE_KEY:'PRESS ENTER TO DRIVE',
+    HINT3:'Drift in bends: hold C or Shift and steer.', HINT3T:'Drift in bends: hold DRIFT and steer.',   /* build 126 */
+    PRESS_DRIVE_TOUCH:'PRESS DRIVE', PRESS_DRIVE_KEY:'PRESS ENTER TO DRIVE',
     /* Title footer: one key cap each, so these are labels only now. */
     TF_GARAGE:'GARAGE', TF_INFO:'HOW IT WORKS', TF_LANG:'IDIOMA', TF_SOUND:'MUSIC/SOUND',
     BEST_LINE:'BEST  ', SAVED_ON:'PROGRESS SAVED ON THIS DEVICE',
     SAVE_TAG_ON:'SAVED', SAVE_TAG_OFF:'NOT SAVED',
     SAVED_OFF:'PROGRESS NOT SAVED HERE \u2014 DOWNLOAD THE FILE TO KEEP IT',
-    PAUSED:'PAUSED', PAUSE_TOUCH:'USE THE BUTTONS BELOW',
+    PAUSED:'PAUSED', PAUSE_TOUCH:'USE THE BUTTONS',
     PAUSE_RESUME:'P OR ENTER \u2014 BACK TO THE ROAD', PAUSE_GARAGE:'G \u2014 GARAGE',
     PAUSE_INFO:'I \u2014 HOW IT WORKS', PAUSE_LANG:'L \u2014 IDIOMA / LANGUAGE',
     PAUSE_SOUND:'M \u2014 MUSIC / SOUND',
@@ -1388,7 +1445,7 @@ var STR={
     GATE_HEAD:'READY TO RACE?', GATE_GO:'CLICK HERE', GATE_GO_TOUCH:'TAP HERE', GATE_SUB:'OR PRESS ANY KEY',
     LV_HEAD:'LEAVE THIS RACE?', LV_BODY:'Your score still counts for BEST, and your garage unlocks and progress still count.',
     LV_HEAD_L:'LEAVE THE TUTORIAL?', LV_BODY_L:'Nothing is lost. Press T on the title screen to start it again.', LV_BODY_LT:'Nothing is lost. Tap TUTORIAL on the title screen to start it again.',
-    LV_HEAD_C:'END THIS CRUISE?', LV_BODY_C:'Your garage unlocks and progress still count.',
+    LV_HEAD_C:'END THIS ROAD TRIP?', LV_BODY_C:'Your garage unlocks and progress still count.',
     LV_STAY:'GO BACK', LV_GO:'MAIN MENU', LV_STAY_K:'ENTER', LV_GO_K:'BACKSPACE',
     PAUSE_FPS:'F \u2014 FPS METER', FPS_TAP:'TAP HERE \u2014 FPS METER', FPS_ON:'ON', FPS_OFF:'OFF',
     HAIL_CALL:'SIGNAL SENT \u2014 LOOK UP', BEAM_HOLD:'HOLD THE BEAM',
@@ -1399,9 +1456,9 @@ var STR={
     H_CONTROLS:'CONTROLS', H_DRIVING:'DRIVING', H_SAVED:'SAVED',
     H_RUN:'THE RUN', H_HAZARDS:'HAZARDS', H_PICKUPS:'PICKUPS',
     CTRL1:'ARROWS / WASD \u2014 throttle, brake, steer',
-    CTRL2:'SPACE \u2014 fire a loaded shot',
-    DRV3:'Drift through bends to fill the DRIFT bar.',
-    DRV4:'A full bar loads one shot.',
+    CTRL2:'C / SHIFT \u2014 drift    SPACE \u2014 fire',
+    DRV3:'Drift left and right in bends to fill the',   /* build 126: Carlos's 11-17 tip */
+    DRV4:'DRIFT bar. A full bar loads one shot.',
     DRV5:'Shave past traffic to chain NEAR MISS.',
     SAVED_YES1:'Best score and garage colours are',
     SAVED_YES2:'kept in this browser.',
@@ -1411,9 +1468,9 @@ var STR={
     RUN1:'1 crash  =  \u22121 health, \u22122 seconds',
     RUN2:'1 lap  =  more time + more speed',
     RUN3:'Closer + longer chains = more points.',
-    CRU1:'CRUISE mode (C on the title) removes the',
+    CRU1:'ROAD TRIP mode (R on the title) removes the',
     CRU2:'clock and the wreck. Score is not saved.',
-    H_CRUISE:'CRUISE',
+    H_CRUISE:'ROAD TRIP',
     HAZ1:'change lane \u2014 watch the roof arrows',
     PU_HEART:'Restores 1 health.',
     PU_BOLT1:'Loads a shot. SPACE fires it,',
@@ -1447,7 +1504,7 @@ var STR={
     GK_CAT:'category', GK_PART:'part', GK_PICK:'pick', GK_RND:'random', GK_PHOTO:'photo', GK_SLOT:'slot', GK_SAVE:'save',
     GK_TYPE:'type', GK_DEL:'delete',
     GAR_TYPE_TOUCH:'TAP THE BOX TO TYPE   \u25C0 DELETES', GAR_PT_OFF:'NOT SHOWN WITH NONE / RANDOM',
-    MODE_RUN:'TIMED RUN', MODE_CRUISE:'CRUISE',
+    MODE_RUN:'TIMED RUN', MODE_CRUISE:'ROAD TRIP', MODE_CAP_RUN:'beat the clock', MODE_CAP_CRUISE:'chill \u00b7 no penalties', TF_MODE:'SWITCH MODE',
     T_CHAIN:'CHAIN x', NEARMISS:'NEAR MISS',
     OVER_WRECKED:'WRECKED', OVER_TIMEUP:'TIME UP', OVER_FINAL:'FINAL SCORE',
     OVER_LAPS:'LAPS ', OVER_OVERTAKES:'     OVERTAKES ', OVER_BEST:'     BEST ',
@@ -1497,7 +1554,7 @@ var STR={
     TF_LEARN:'TUTORIAL', MOB_LEARN:'Tutorial',
     NEW1:'PRESS T FOR THE TUTORIAL', NEW1_TOUCH:'START WITH THE TUTORIAL',
     NEW_HERE:'NEW HERE?',
-    NEW2:'OR PRESS C FOR CRUISE: NO CLOCK, NO DAMAGE', NEW2_TOUCH:'OR TRY CRUISE: NO CLOCK, NO DAMAGE',
+    NEW2:'OR PRESS R FOR ROAD TRIP: NO CLOCK, NO DAMAGE', NEW2_TOUCH:'OR TRY ROAD TRIP: NO CLOCK, NO DAMAGE',
     OVER_LEARN:'NEED A HAND?  T — TUTORIAL', OVER_LEARN_TOUCH:'NEED A HAND?  TAP TUTORIAL',
     OVER_REPORT:'R \u2014 FPS REPORT', MOB_REPORT:'FPS report', BB_HEAD:'FPS REPORT \u00b7 BLACK BOX',
     BB_SUB:'The last 5 races recorded with the FPS meter on. Copy it and paste it in the chat.',
@@ -1511,43 +1568,82 @@ var STR={
     TUT_READY_KEYS:'ENTER — DRIVE    T — AGAIN    BACKSPACE — MENU',
     TUT_EXIT:'P TO PAUSE, THEN BACKSPACE TO LEAVE',
     TUT_EXIT_T:'TAP PAUSE, THEN MAIN MENU TO LEAVE',
-    TUT_DRIVE_H:'LET’S DRIVE',
-    TUT_DRIVE_B:'Hold ↑ or W to speed up. Steer with ← → or A D.',
-    TUT_DRIVE_BT:'Hold GAS to speed up. Slide the left pad to steer.',
-    TUT_DRIVE_R_H:'SPEED UP AND STEER',
-    TUT_DRIVE_R_B:'Hold ↑ or W to speed up, then steer with ← → or A D.',
-    TUT_DRIVE_R_BT:'Hold GAS to speed up, then slide the left pad to steer.',
+    TUT_GAS_H:'HOLD THE GAS',
+    TUT_GAS_B:'Hold ↑ or W down to speed up.',
+    TUT_GAS_BT:'Keep your right thumb on GAS. Hold it down to speed up.',
+    TUT_GAS_R_H:'DON’T LET GO',
+    TUT_GAS_R_B:'Keep ↑ or W pressed the whole time, no taps.',
+    TUT_GAS_R_BT:'Keep GAS pressed the whole time, no taps.',
+    TUT_WHEEL_H:'STEER',
+    TUT_WHEEL_B:'Steer with ← → or A D.',
+    TUT_WHEEL_BT:'Slide your left thumb along the WHEEL.',
+    TUT_WHEEL_R_H:'BOTH WAYS',
+    TUT_WHEEL_R_B:'Press ← and then →, or A and then D.',
+    TUT_WHEEL_R_BT:'Slide your thumb to one side of the WHEEL, then to the other.',
+    TUT_MIDDLE_H:'REST ON THE MIDDLE',
+    TUT_MIDDLE_B:'Rest your thumb in the middle of the WHEEL to be ready to turn. It slides easily from there.',
+    TUT_MIDDLE_R_H:'SLIDE, DON’T LIFT',
+    TUT_MIDDLE_R_B:'Rest your thumb on the middle strip, then slide it to one side and back without lifting it.',
+    TUT_NEXT:'NEXT ▶', TA_WHEEL:'WHEEL',
+    TUT_SKIP:'SKIP ▶▶', TUT_SKIP_T2:'TAP AGAIN', TUT_SKIP_K2:'AGAIN ▶▶', TA_STEER:'STEER',   /* build 126 */
+    BH_HEAD:'BEND:', BH_KEY:'HOLD', BH_TOUCH:'HOLD DRIFT + STEER',
     TUT_BRAKE_H:'SLOW CAR AHEAD',
-    TUT_BRAKE_B:'Press ↓ or S to brake before you reach it.',
-    TUT_BRAKE_BT:'Hold the BRAKE button to slow down before you reach it.',
+    TUT_BRAKE_B:'Hold ↓ or S until you slow down.',
+    TUT_BRAKE_BT:'Hold BRAKE until you slow down.',
     TUT_BRAKE_R_H:'USE THE BRAKE',
-    TUT_BRAKE_R_B:'Press ↓ or S to slow down before you reach the car.',
-    TUT_BRAKE_R_BT:'Hold the BRAKE button to slow down before you reach the car.',
+    TUT_BRAKE_R_B:'Hold ↓ or S before you reach the car.',
+    TUT_BRAKE_R_BT:'Hold BRAKE before you reach the car.',
     TUT_CRASH_H:'CRASHES COST',
-    TUT_CRASH_B:'Crashes cost speed. In a TIMED RUN: also 1 HEALTH and 2 SECONDS.',
+    TUT_CRASH_B:'A crash slows you. In a TIMED RUN it also costs health and time.',
     TUT_CRASH2_H:'THAT WAS A CRASH',
-    TUT_CRASH2_B:'You lost speed. In a TIMED RUN: also 1 HEALTH and 2 SECONDS.',
-    TUT_NEARMISS_H:'NEAR MISS',
-    TUT_NEARMISS_B:'Pass cars close, without touching. Two in a row make x2.',
+    TUT_CRASH2_B:'It slowed you. In a TIMED RUN it also costs health and time.',
+    TUT_YELLOW_H:'WATCH THE YELLOW ONES',
+    TUT_YELLOW_B:'Yellow cars and trucks change lanes. Give them room.',
+    TUT_YELLOW_R_H:'GIVE IT ROOM',
+    TUT_YELLOW_R_B:'It blinks before it moves. Slow down or change lanes.',
+    TUT_NEARMISS_H:'CLOSE PASS = POINTS',
+    TUT_NEARMISS_B:'Pass cars close, no touching = extra points, and your DRIFT bar fills.',
     TUT_NEARMISS_R_H:'GET CLOSER',
-    TUT_NEARMISS_R_B:'Get even closer, without touching. Two in a row make x2.',
-    TUT_PICKUPS_H:'PICK THESE UP',
-    TUT_PICKUPS_B:'Hearts restore 1 HEALTH. Bolts load a SHOT; three make OVERDRIVE. Grab both!',
+    TUT_NEARMISS_R_B:'Pass right beside them, two in a row, without touching.',
+    TUT_PICKUPS_H:'GRAB THESE',
+    TUT_PICKUPS_B:'Heart = 1 HEALTH. Bolt = 1 SHOT.',
     TUT_PICKUPS_R_H:'DON’T MISS THEM',
-    TUT_PICKUPS_R_B:'Don’t miss the power-ups, they’re vital to win! Grab the heart and the bolt.',
-    TUT_DRIFT_H:'DRIFT THE BEND',
-    TUT_DRIFT_B:'Hold ↑ + ↓ and steer into the curve. Drift 3 seconds to load a shot.',
-    TUT_DRIFT_BT:'Slide onto DRIFT and steer into the curve. Hold it 3 seconds to load a shot.',
-    TUT_DRIFT_R_H:'DRIFT IN THE CURVE',
-    TUT_DRIFT_R_B:'Drifting gives you great handling and charges your BOLTS when used in curves.',
+    TUT_PICKUPS_R_B:'Drive over the heart and the bolt to grab them.',
+    TUT_D1_H:'DRIFT = SHARPER TURNS',
+    TUT_D1_B:'In bends, DRIFT turns the car harder and fills this bar.',
+    TUT_D2_H:'FIND DRIFT',
+    TUT_D2_B:'Keep ↑ held. Hold C a moment, then let go.',
+    TUT_D2_BT:'Slide your right thumb from GAS up to DRIFT, without lifting. Then back to GAS.',
+    TUT_D2_R_H:'FIND DRIFT',
+    TUT_D2_R_B:'Hold C (or Shift) for a moment, then let go. Twice.',
+    TUT_D2_R_BT:'DRIFT is just above GAS. Slide up, wait a moment, slide back. Twice.',
+    TUT_D3_H:'DRIFT THE BEND',
+    TUT_D3_B:'In the bend, hold C or Shift. You can drift left and right in a curve to fill your DRIFT bar.',
+    TUT_D3_BT:'In the bend, hold DRIFT. You can drift left and right in a curve to fill your DRIFT bar.',
+    TUT_D3_R_H:'ONE MORE BEND',
+    TUT_D3_R_B:'Hold C or Shift and steer to stay on the road. The yellow line helps.',
+    TUT_D3_R_BT:'Slide up to DRIFT and stay there. Steer with the WHEEL to stay on the road.',
+    TUT_D4_H:'BACK TO GAS',
+    TUT_D4_B:'After the curve, let go of C and keep ↑. A full bar loads a SHOT.',
+    TUT_D4_BT:'After the curve, slide back to GAS. A full bar loads a SHOT.',
+    TUT_D4_R_H:'ONE MORE BEND',
+    TUT_D4_R_B:'Drift it, then let go of C after it. Fill the bar.',
+    TUT_D4_R_BT:'Drift it, then slide back to GAS after it. Fill the bar.',
     TUT_FIRE_H:'FIRE!',
-    TUT_FIRE_B:'Press SPACE to fire a loaded shot. It pierces up to 5 cars in the lane.',
-    TUT_FIRE_BT:'Tap the BOLT button to fire a loaded shot. It pierces up to 5 cars in the lane.',
+    TUT_FIRE_B:'Press SPACE. It goes through up to 5 cars.',
+    TUT_FIRE_BT:'Tap the BOLT button. It goes through up to 5 cars.',
     TUT_FIRE_R_H:'TAKE AIM',
-    TUT_FIRE_R_B:'Line up with the car and press SPACE to shoot it.',
-    TUT_FIRE_R_BT:'Line up with the car and tap the BOLT button to shoot it.',
+    TUT_FIRE_R_B:'Line up with the car and press SPACE.',
+    TUT_FIRE_R_BT:'Line up with the car and tap the BOLT button.',
     TUT_GATE_H:'CHECKPOINT',
-    TUT_GATE_B:'Cross the gate to start the next LAP and add TIME.',
+    TUT_GATE_B:'Cross the gate: next LAP, more TIME.',
+    TC_HOLDIT:'HOLD IT DOWN', TC_HOLDING:'KEEP HOLDING', TC_BOTH:'LEFT AND RIGHT', TC_OTHER:'NOW THE OTHER SIDE',
+    TC_PASSES:'CLOSE PASSES IN A ROW', TC_TWICE:'TWICE', TC_WAIT:'HOLD IT A MOMENT', TC_BACK:'NOW BACK TO GAS', TC_LETGO:'NOW LET GO',
+    TC_SOON:'A BEND IS COMING', TC_STEER:'NOW STEER TOO', TC_HOLDDRIFT:'NOW HOLD DRIFT TOO', TC_HOLDC:'NOW HOLD C TOO',
+    TC_BOTHD:'STEER AND HOLD DRIFT', TC_BOTHC:'STEER AND HOLD C', TC_ROAD:'STAY ON THE ROAD: STEER BACK',
+    TC_SLOW:'TOO SLOW: KEEP THE GAS ON', TC_GOOD:'GOOD, KEEP HOLDING', TC_NEXT:'NEXT BEND: DRIFT AGAIN', TC_KEEP:'KEEP DRIFTING',
+    TC_DRIFTNOW:'DRIFT NOW', TC_BAR:'BAR',
+    TC_MREST:'THUMB ON THE MIDDLE', TC_MRESTING:'KEEP IT THERE', TC_MSLIDE:'NOW SLIDE TO A SIDE', TC_MBACK:'AND BACK TO THE MIDDLE',
     TUT_READY_H:'YOU’RE READY',
     TUT_READY_B:'In a TIMED RUN the clock is on: reach every gate in time, and mind your health.'
   },
@@ -1559,13 +1655,13 @@ var STR={
     CHECKPOINT:'CONTROL',
     LOGO_A:'VAPOR', LOGO_B:'LANE',
     HINT2:'Recoge potenciadores y salud por el camino.',
-    HINT3:'Derrapa en las curvas para mejor agarre.',
-    PRESS_DRIVE_TOUCH:'TOCA CONDUCIR ABAJO', PRESS_DRIVE_KEY:'PULSA ENTER PARA CONDUCIR',
+    HINT3:'Derrapa en curvas: mantén C o Shift y gira.', HINT3T:'Derrapa en curvas: mantén DERRAPE y gira.',   /* build 126 */
+    PRESS_DRIVE_TOUCH:'PULSA CONDUCIR', PRESS_DRIVE_KEY:'PULSA ENTER PARA CONDUCIR',
     TF_GARAGE:'GARAJE', TF_INFO:'C\u00d3MO FUNCIONA', TF_LANG:'LANGUAGE', TF_SOUND:'M\u00daSICA/SONIDO',
     BEST_LINE:'R\u00c9CORD  ', SAVED_ON:'PROGRESO GUARDADO EN ESTE DISPOSITIVO',
     SAVE_TAG_ON:'GUARDADO', SAVE_TAG_OFF:'SIN GUARDAR',
     SAVED_OFF:'PROGRESO NO GUARDADO \u2014 DESCARGA EL ARCHIVO PARA CONSERVARLO',
-    PAUSED:'PAUSA', PAUSE_TOUCH:'USA LOS BOTONES DE ABAJO',
+    PAUSED:'PAUSA', PAUSE_TOUCH:'USA LOS BOTONES',
     PAUSE_RESUME:'P O ENTER \u2014 VOLVER A LA PISTA', PAUSE_GARAGE:'G \u2014 GARAJE',
     PAUSE_INFO:'I \u2014 C\u00d3MO FUNCIONA', PAUSE_LANG:'L \u2014 LANGUAGE / IDIOMA',
     PAUSE_SOUND:'M \u2014 M\u00daSICA / SONIDO',
@@ -1584,9 +1680,9 @@ var STR={
     H_CONTROLS:'CONTROLES', H_DRIVING:'CONDUCCI\u00d3N', H_SAVED:'GUARDADO',
     H_RUN:'LA CARRERA', H_HAZARDS:'PELIGROS', H_PICKUPS:'OBJETOS',
     CTRL1:'FLECHAS / WASD \u2014 acelerar, frenar, girar',
-    CTRL2:'ESPACIO \u2014 disparar arma cargada',
-    DRV3:'Derrapa en las curvas para llenar DERRAPE.',
-    DRV4:'Una barra llena carga un disparo.',
+    CTRL2:'C / SHIFT \u2014 derrape    ESPACIO \u2014 disparar',
+    DRV3:'Derrapa a ambos lados en las curvas para',   /* build 126 */
+    DRV4:'llenar DERRAPE. Al llenarse da un disparo.',
     DRV5:'Roza el tr\u00e1fico para encadenar ROCES.',
     SAVED_YES1:'Tu mejor puntuaci\u00f3n y el garaje',
     SAVED_YES2:'se guardan en este navegador.',
@@ -1596,13 +1692,13 @@ var STR={
     RUN1:'1 choque  =  \u22121 salud, \u22122 segundos',
     RUN2:'1 vuelta  =  m\u00e1s tiempo + velocidad',
     RUN3:'M\u00e1s cerca y m\u00e1s cadena = m\u00e1s puntos.',
-    CRU1:'El modo PASEO (C en el t\u00edtulo) quita el',
+    CRU1:'El modo PASEO (R en el t\u00edtulo) quita el',
     CRU2:'reloj y los choques. No guarda puntaje.',
     H_CRUISE:'PASEO',
     HAZ1:'cambian de carril. Mira las flechas.',
     PU_HEART:'Restaura 1 de salud.',
     PU_BOLT1:'Carga un disparo. ESPACIO lo',
-    PU_BOLT2:'lanza y atraviesa hasta 5 coches.',
+    PU_BOLT2:'lanza y atraviesa hasta 5 carros.',
     PU_BOLT3:'Junta 3 = SOBRECARGA, ',
     PU_BOLT3B:'s',
     PU_BOLT4:'de disparo ilimitado. Un choque',
@@ -1632,7 +1728,7 @@ var STR={
     GK_CAT:'categoría', GK_PART:'pieza', GK_PICK:'elige', GK_RND:'azar', GK_PHOTO:'foto', GK_SLOT:'espacio', GK_SAVE:'guardar',
     GK_TYPE:'escribe', GK_DEL:'borra',
     GAR_TYPE_TOUCH:'TOCA LA CAJA PARA ESCRIBIR   \u25C0 BORRA', GAR_PT_OFF:'NO SE VE CON NONE / RANDOM',
-    MODE_RUN:'CONTRARRELOJ', MODE_CRUISE:'PASEO',
+    MODE_RUN:'CONTRARRELOJ', MODE_CRUISE:'PASEO', MODE_CAP_RUN:'g\u00e1nale al reloj', MODE_CAP_CRUISE:'Rel\u00e1jate - disfruta el paisaje', TF_MODE:'CAMBIAR MODO',
     T_CHAIN:'CADENA x', NEARMISS:'ROCE',
     OVER_WRECKED:'DESTRUIDO', OVER_TIMEUP:'TIEMPO AGOTADO', OVER_FINAL:'PUNTUACI\u00d3N FINAL',
     OVER_LAPS:'VUELTAS ', OVER_OVERTAKES:'     ADELANTOS ', OVER_BEST:'     R\u00c9CORD ',
@@ -1670,7 +1766,7 @@ var STR={
     TF_LEARN:'TUTORIAL', MOB_LEARN:'Tutorial',
     NEW1:'PULSA T PARA EL TUTORIAL', NEW1_TOUCH:'EMPIEZA CON EL TUTORIAL',
     NEW_HERE:'\u00bfERES NUEVO?',
-    NEW2:'O PULSA C PARA PASEO: SIN RELOJ NI DAÑO', NEW2_TOUCH:'O PRUEBA PASEO: SIN RELOJ NI DAÑO',
+    NEW2:'O PULSA R PARA PASEO: SIN RELOJ NI DAÑO', NEW2_TOUCH:'O PRUEBA PASEO: SIN RELOJ NI DAÑO',
     OVER_LEARN:'¿NECESITAS AYUDA?  T — TUTORIAL', OVER_LEARN_TOUCH:'¿NECESITAS AYUDA?  TOCA TUTORIAL',
     OVER_REPORT:'R \u2014 INFORME FPS', MOB_REPORT:'Informe FPS', BB_HEAD:'INFORME FPS \u00b7 CAJA NEGRA',
     BB_SUB:'Las \u00faltimas 5 carreras grabadas con el medidor FPS. C\u00f3pialo y p\u00e9galo en el chat.',
@@ -1684,50 +1780,93 @@ var STR={
     TUT_READY_KEYS:'ENTER — CONDUCIR    T — OTRA VEZ    RETROCESO — MENÚ',
     TUT_EXIT:'P PAUSA, LUEGO RETROCESO PARA SALIR',
     TUT_EXIT_T:'TOCA PAUSA, LUEGO MENÚ PARA SALIR',
-    TUT_DRIVE_H:'A CONDUCIR',
-    TUT_DRIVE_B:'Mantén ↑ o W para acelerar. Gira con ← → o A D.',
-    TUT_DRIVE_BT:'Mantén GAS para acelerar. Desliza el pad izquierdo para girar.',
-    TUT_DRIVE_R_H:'ACELERA Y GIRA',
-    TUT_DRIVE_R_B:'Mantén ↑ o W para acelerar y gira con ← → o A D.',
-    TUT_DRIVE_R_BT:'Mantén GAS para acelerar y desliza el pad izquierdo para girar.',
-    TUT_BRAKE_H:'COCHE LENTO ADELANTE',
-    TUT_BRAKE_B:'Pulsa ↓ o S para frenar antes de llegar a él.',
-    TUT_BRAKE_BT:'Mantén el botón FRENO para frenar antes de llegar a él.',
+    TUT_GAS_H:'MANTÉN EL GAS',
+    TUT_GAS_B:'Mantén presionado ↑ o W para acelerar.',
+    TUT_GAS_BT:'Deja el pulgar derecho sobre GAS. Mantenlo presionado para acelerar.',
+    TUT_GAS_R_H:'NO LO SUELTES',
+    TUT_GAS_R_B:'Deja ↑ o W presionado todo el tiempo, sin toques.',
+    TUT_GAS_R_BT:'Deja GAS presionado todo el tiempo, sin toques.',
+    TUT_WHEEL_H:'GIRA',
+    TUT_WHEEL_B:'Gira con ← → o A D.',
+    TUT_WHEEL_BT:'Desliza el pulgar izquierdo por el VOLANTE.',
+    TUT_WHEEL_R_H:'A LOS DOS LADOS',
+    TUT_WHEEL_R_B:'Pulsa ← y luego →, o A y luego D.',
+    TUT_WHEEL_R_BT:'Desliza el pulgar a un lado del VOLANTE y luego al otro.',
+    TUT_MIDDLE_H:'DESCANSA EN EL CENTRO',
+    TUT_MIDDLE_B:'Descansa el pulgar en el centro del VOLANTE para estar listo para girar. Desde ahí giras fácil.',
+    TUT_MIDDLE_R_H:'DESLIZA, NO LEVANTES',
+    TUT_MIDDLE_R_B:'Descansa el pulgar en la franja del centro y deslízalo a un lado y de vuelta sin levantarlo.',
+    TUT_NEXT:'SIGUIENTE ▶', TA_WHEEL:'VOLANTE',
+    TUT_SKIP:'SALTAR ▶▶', TUT_SKIP_T2:'OTRA VEZ ▶▶', TUT_SKIP_K2:'OTRA VEZ ▶▶', TA_STEER:'GIRA',   /* build 126 */
+    BH_HEAD:'CURVA:', BH_KEY:'MANTÉN', BH_TOUCH:'MANTÉN DERRAPE + GIRA',
+    TUT_BRAKE_H:'CARRO LENTO ADELANTE',
+    TUT_BRAKE_B:'Mantén ↓ o S hasta bajar la velocidad.',
+    TUT_BRAKE_BT:'Mantén FRENO hasta bajar la velocidad.',
     TUT_BRAKE_R_H:'USA EL FRENO',
-    TUT_BRAKE_R_B:'Pulsa ↓ o S para frenar antes de llegar al coche.',
-    TUT_BRAKE_R_BT:'Mantén el botón FRENO para frenar antes de llegar al coche.',
-    TUT_CRASH_H:'LOS CHOQUES CUESTAN',
-    TUT_CRASH_B:'Los choques cuestan velocidad. En CONTRARRELOJ: también 1 SALUD y 2 SEGUNDOS.',
+    TUT_BRAKE_R_B:'Mantén ↓ o S antes de llegar al carro.',
+    TUT_BRAKE_R_BT:'Mantén FRENO antes de llegar al carro.',
+    TUT_CRASH_H:'CHOCAR CUESTA',
+    TUT_CRASH_B:'Un choque te frena. En CONTRARRELOJ también quita salud y tiempo.',
     TUT_CRASH2_H:'ESO FUE UN CHOQUE',
-    TUT_CRASH2_B:'Perdiste velocidad. En CONTRARRELOJ: también 1 SALUD y 2 SEGUNDOS.',
-    TUT_NEARMISS_H:'ROCE',
-    TUT_NEARMISS_B:'Pasa cerca de los coches, sin tocarlos. Dos roces seguidos dan x2.',
+    TUT_CRASH2_B:'Te frenó. En CONTRARRELOJ también quita salud y tiempo.',
+    TUT_YELLOW_H:'OJO CON LOS AMARILLOS',
+    TUT_YELLOW_B:'Los carros y camiones amarillos cambian de carril. Dales espacio.',
+    TUT_YELLOW_R_H:'DALE ESPACIO',
+    TUT_YELLOW_R_B:'Parpadea antes de moverse. Frena o cambia de carril.',
+    TUT_NEARMISS_H:'PASAR CERCA = PUNTOS',
+    TUT_NEARMISS_B:'Pasa cerca de los carros, sin tocarlos = puntos extra, y tu barra de DERRAPE se llena.',
     TUT_NEARMISS_R_H:'ACÉRCATE MÁS',
-    TUT_NEARMISS_R_B:'Acércate aún más, sin tocarlos. Dos roces seguidos dan x2.',
+    TUT_NEARMISS_R_B:'Pasa justo al lado, dos seguidos, sin tocarlos.',
     TUT_PICKUPS_H:'RECOGE ESTO',
-    TUT_PICKUPS_B:'Los corazones dan 1 SALUD. Los rayos cargan un DISPARO; tres dan SOBRECARGA. ¡Recoge los dos!',
+    TUT_PICKUPS_B:'Corazón = 1 SALUD. Rayo = 1 DISPARO.',
     TUT_PICKUPS_R_H:'NO LOS PIERDAS',
-    TUT_PICKUPS_R_B:'¡No te pierdas los potenciadores, son vitales para ganar! Recoge el corazón y el rayo.',
-    TUT_DRIFT_H:'DERRAPA EN LA CURVA',
-    TUT_DRIFT_B:'Mantén ↑ + ↓ y gira hacia la curva. Derrapa 3 segundos para cargar un disparo.',
-    TUT_DRIFT_BT:'Desliza a DERRAPE y gira hacia la curva. Aguanta 3 segundos para cargar un disparo.',
-    TUT_DRIFT_R_H:'DERRAPA EN LA CURVA',
-    TUT_DRIFT_R_B:'El derrape te da gran control y carga tus RAYOS cuando lo usas en las curvas.',
+    TUT_PICKUPS_R_B:'Pasa por encima del corazón y del rayo para recogerlos.',
+    TUT_D1_H:'DERRAPE = GIROS CERRADOS',
+    TUT_D1_B:'En las curvas, el DERRAPE gira más fuerte y llena esta barra.',
+    TUT_D2_H:'BUSCA EL DERRAPE',
+    TUT_D2_B:'Sigue con ↑. Mantén C un momento y suelta.',
+    TUT_D2_BT:'Desliza el pulgar derecho de GAS a DERRAPE, sin levantarlo. Luego vuelve a GAS.',
+    TUT_D2_R_H:'BUSCA EL DERRAPE',
+    TUT_D2_R_B:'Mantén C (o Shift) un momento y suelta. Dos veces.',
+    TUT_D2_R_BT:'DERRAPE está justo encima de GAS. Sube, espera un momento y vuelve. Dos veces.',
+    TUT_D3_H:'DERRAPA EN LA CURVA',
+    TUT_D3_B:'En la curva, mantén C o Shift. Derrapa a ambos lados para llenar tu barra de DERRAPE.',
+    TUT_D3_BT:'En la curva, mantén DERRAPE. Derrapa a ambos lados para llenar tu barra de DERRAPE.',
+    TUT_D3_R_H:'OTRA CURVA',
+    TUT_D3_R_B:'Mantén C o Shift y gira para seguir en la carretera. La línea amarilla te ayuda.',
+    TUT_D3_R_BT:'Sube a DERRAPE y quédate ahí. Gira con el VOLANTE para seguir en la carretera.',
+    TUT_D4_H:'VUELVE AL GAS',
+    TUT_D4_B:'Al salir de la curva, suelta C y sigue con ↑. La barra llena carga un DISPARO.',
+    TUT_D4_BT:'Al salir de la curva, vuelve a GAS. La barra llena carga un DISPARO.',
+    TUT_D4_R_H:'OTRA CURVA',
+    TUT_D4_R_B:'Derrápala y, al salir, suelta C. Llena la barra.',
+    TUT_D4_R_BT:'Derrápala y, al salir, vuelve a GAS. Llena la barra.',
     TUT_FIRE_H:'¡DISPARA!',
-    TUT_FIRE_B:'Pulsa ESPACIO para disparar. Atraviesa hasta 5 coches del carril.',
-    TUT_FIRE_BT:'Toca el botón del rayo para disparar. Atraviesa hasta 5 coches del carril.',
+    TUT_FIRE_B:'Pulsa ESPACIO. Atraviesa hasta 5 carros.',
+    TUT_FIRE_BT:'Toca el botón del rayo. Atraviesa hasta 5 carros.',
     TUT_FIRE_R_H:'APUNTA',
-    TUT_FIRE_R_B:'Aliníate con el coche y pulsa ESPACIO para dispararle.',
-    TUT_FIRE_R_BT:'Aliníate con el coche y toca el botón del rayo para dispararle.',
-    TUT_GATE_H:'CONTROL',
-    TUT_GATE_B:'Cruza la meta para empezar la siguiente VUELTA y sumar TIEMPO.',
+    TUT_FIRE_R_B:'Alinéate con el carro y pulsa ESPACIO.',
+    TUT_FIRE_R_BT:'Alinéate con el carro y toca el botón del rayo.',
+    TUT_GATE_H:'PUNTO DE CONTROL',
+    TUT_GATE_B:'Cruza la meta: nueva VUELTA y más TIEMPO.',
+    TC_HOLDIT:'MANTENLO PRESIONADO', TC_HOLDING:'SIGUE PRESIONANDO', TC_BOTH:'IZQUIERDA Y DERECHA', TC_OTHER:'AHORA AL OTRO LADO',
+    TC_PASSES:'PASES CERCANOS SEGUIDOS', TC_TWICE:'DOS VECES', TC_WAIT:'MANTENLO UN MOMENTO', TC_BACK:'AHORA VUELVE A GAS', TC_LETGO:'AHORA SUELTA',
+    TC_SOON:'SE ACERCA UNA CURVA', TC_STEER:'AHORA GIRA TAMBIÉN', TC_HOLDDRIFT:'AHORA MANTÉN DERRAPE TAMBIÉN', TC_HOLDC:'AHORA MANTÉN C TAMBIÉN',
+    TC_BOTHD:'GIRA Y MANTÉN DERRAPE', TC_BOTHC:'GIRA Y MANTÉN C', TC_ROAD:'SIGUE EN LA CARRETERA: GIRA DE VUELTA',
+    TC_SLOW:'MUY LENTO: NO SUELTES EL GAS', TC_GOOD:'¡BIEN! SIGUE ASÍ', TC_NEXT:'PRÓXIMA CURVA: DERRAPA OTRA VEZ', TC_KEEP:'SIGUE DERRAPANDO',
+    TC_DRIFTNOW:'DERRAPA AHORA', TC_BAR:'BARRA',
+    TC_MREST:'PULGAR EN EL CENTRO', TC_MRESTING:'DÉJALO AHÍ', TC_MSLIDE:'AHORA DESLÍZALO A UN LADO', TC_MBACK:'Y DE VUELTA AL CENTRO',
     TUT_READY_H:'¡LISTO!',
     TUT_READY_B:'En CONTRARRELOJ corre el reloj: llega a cada meta a tiempo y cuida tu salud.'
   }
 };
 function T(key){ return (STR[lang]&&STR[lang][key]!==undefined) ? STR[lang][key] : STR.en[key]; }
 function toggleLang(){ lang = (lang==='en') ? 'es' : 'en'; saveGame(); applyStaticText(); }
-function toggleMode(){ mode = (mode==='run') ? 'cruise' : 'run'; saveGame(); }
+/* build 135 (Carlos): the garage's two ticks on the menus too. UI135 false = 134 (silent menus). */
+var UI135 = true;
+function uiTick135(){ if (UI135) blip(880,0.05,'square',0.12); }   /* = garage pick */
+function uiBack135(){ if (UI135) blip(660,0.09,'square',0.14); }   /* = garage leave */
+function toggleMode(){ mode = (mode==='run') ? 'cruise' : 'run'; saveGame(); uiTick135(); }
 /* Static DOM labels (mobile drive-pad buttons, desktop key legend) aren't
    drawn on canvas, so they don't go through render() — refresh them here,
    once at load and again on every language toggle. */
@@ -2404,8 +2543,8 @@ var keys={};
    cancel a throttle the other thumb is still holding. */
 var kbd={}, held={up:0,down:0,left:0,right:0}, fireHeld=false;
 function applyKeys(){
-  keys.up   = !!kbd.up   || held.up>0;
-  keys.down = !!kbd.down || held.down>0;
+  keys.up   = !!kbd.up   || !!kbd.drift || held.up>0;     /* build 124: kbd.drift = C / Shift */
+  keys.down = !!kbd.down || !!kbd.drift || held.down>0;
   keys.left = !!kbd.left || held.left>0;
   keys.right= !!kbd.right|| held.right>0;
   keys.hop  = !!kbd.hop;                 /* build 122 */
@@ -2451,6 +2590,7 @@ function reset(){
   taughtWeavers=false; taughtSpace=false; endReason='';
   chain=0; chainT=0; chainBest=0; nmPops=[];
   learn=learnPending;                   /* build 72 */
+  bhReset();                            /* build 126: the bend hint starts quiet */
   if (learn) tutInit(); else tutClean();   /* build 73: nothing of the tutorial survives into another run */
   bestAtStart=best;
   propRun=(propRun+1)|0;                /* build 81: a new run reshuffles the two-look roadside props */
@@ -3670,7 +3810,7 @@ function musMix(){
 --------------------------------------------------------------- */
 var MAP={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
          KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',
-         ShiftLeft:'hop',ShiftRight:'hop',KeyX:'hop'};   /* build 122: the KART hop (X = backup: Windows' Sticky Keys) */
+         ShiftLeft:'drift',ShiftRight:'drift',KeyC:'drift'};   /* build 124: C or Shift = DRIFT = the phone's DRIFT wedge (gas + brake); 123's X hop key is gone */
 
 /* ---------------------------------------------------------------
    BUILD 103 - START GATE + LEAVE-THE-RACE BOX
@@ -3728,8 +3868,8 @@ function leaveNow(){
 }
 function leaveKey(e){
   var c=e.code;
-  if (c==='Backspace'||c==='Delete'){ e.preventDefault(); if (!e.repeat) leaveNow(); }       /* held key = no double press */
-  else if (c==='Enter'||c==='Escape'||c==='KeyP'){ e.preventDefault(); if (!e.repeat) leaveNo(); }
+  if (c==='Backspace'||c==='Delete'){ e.preventDefault(); if (!e.repeat){ uiBack135(); leaveNow(); } }       /* held key = no double press */
+  else if (c==='Enter'||c==='Escape'||c==='KeyP'){ e.preventDefault(); if (!e.repeat){ uiTick135(); leaveNo(); } }
 }
 /* A phone's MAIN MENU slab fires on pointerdown, so the box appears under the finger and the browser's own click
    (sent when the finger lifts) lands on whichever box button is there: it closed the box the instant it opened.
@@ -3742,7 +3882,7 @@ function leaveBtn(b,fn){
 (function(){
   var g=el('gate'), l=el('leave');
   if (g) g.addEventListener('click', gateGo);
-  if (l){ leaveBtn(l.querySelector('button.stay'), leaveNo); leaveBtn(l.querySelector('button.go'), leaveNow); }
+  if (l){ leaveBtn(l.querySelector('button.stay'), function(){ uiTick135(); leaveNo(); }); leaveBtn(l.querySelector('button.go'), function(){ uiBack135(); leaveNow(); }); }
 })();
 
 window.addEventListener('keydown', function(e){
@@ -3764,7 +3904,7 @@ window.addEventListener('keydown', function(e){
   if (state==='info'){
     if (TOUCH && c==='ArrowLeft')  infoPage=(infoPage+INFO_PAGES-1)%INFO_PAGES;
     if (TOUCH && c==='ArrowRight') infoPage=(infoPage+1)%INFO_PAGES;
-    if (c==='KeyI'||c==='Enter'||c==='Space'||c==='Escape'||c==='KeyP') state=infoFrom;
+    if (c==='KeyI'||c==='Enter'||c==='Space'||c==='Escape'||c==='KeyP'){ state=infoFrom; uiBack135(); }
     return;
   }
 
@@ -3773,12 +3913,13 @@ window.addEventListener('keydown', function(e){
 
   if (c==='Space' && state==='playing') fire();
   if (c==='Enter'){
+    if (state==='playing' && learn && !e.repeat) tutNextGo();   /* build 125: NEXT on a read-only step */
     if (state==='title'||state==='gameover'){ beginRun(); }
     else if (state==='paused'){ state='playing'; }
   }
   /* build 92: not during the abduction / MIST ride either */
-  if (c==='KeyG' && state!=='playing' && state!=='abduct'){ garOpen(state); }   /* build 97 */
-  if (c==='KeyI' && state!=='playing' && state!=='garage' && state!=='abduct'){ infoFrom=state; infoPage=0; state='info'; }
+  if (c==='KeyG' && garHere()){ garOpen(state); }   /* build 97; 128: the title only; 131: + game over */
+  if (c==='KeyI' && state!=='playing' && state!=='garage' && state!=='abduct'){ infoFrom=state; infoPage=0; state='info'; uiTick135(); }
   if (c==='KeyP'){
     if (state==='playing') state='paused';
     else if (state==='paused') state='playing';
@@ -3794,11 +3935,11 @@ window.addEventListener('keydown', function(e){
   /* build 103: PAUSED asks first and answers to BACKSPACE only (ESC is eaten by a fullscreen frame; on the pause
      screen it now does nothing). GAME OVER has nothing left to lose: Backspace or ESC go straight to the menu. */
   if (state==='gameover' && (c==='Escape'||c==='Backspace'||c==='Delete')){ e.preventDefault(); saveGame(); learn=false; state='title'; }
-  if (state==='paused' && (c==='Backspace'||c==='Delete')){ e.preventDefault(); if (!e.repeat) leaveAsk(); }
-  if (c==='KeyL' && (state==='title'||state==='paused')){ toggleLang(); }
+  if (state==='paused' && (c==='Backspace'||c==='Delete')){ e.preventDefault(); if (!e.repeat){ uiTick135(); leaveAsk(); } }
+  if (c==='KeyL' && (state==='title'||state==='paused')){ toggleLang(); uiTick135(); }
   /* Title only: switching mode mid-run would mean deciding what happens to a
      clock and a health bar that the other mode doesn't have. */
-  if (c==='KeyC' && state==='title'){ toggleMode(); }
+  if (c==='KeyR' && state==='title'){ toggleMode(); }   /* build 132: R (was C, which is also drift) */
   /* build 73: the tutorial. T on the title always; on game over only while it is being offered. */
   if (c==='KeyT' && (state==='title' || (state==='gameover' && tutOffer()))){ startLearn(); }
 });
@@ -3888,9 +4029,32 @@ function bindTap(node,fn){
    deliberate motion they deserve. The gap between disc and ring is real:
    it stops a resting thumb grazing a pedal it did not mean to touch.
    ------------------------------------------------------------------ */
+/* build 127 (Carlos 11-20): the WHEEL's slide axis, in degrees below horizontal. Was 45 (a thumb had to slide
+   nearly up and down); 25 is a mostly sideways slide; 128 (Carlos): 15. #fanL is drawn on the 45-degree diagonal and its #wTilt
+   group is turned by WHEEL_ANG - 45; the arrows stay upright and move with their sides (wheelAngApply). */
+var WHEEL_ANG = 15;   /* build 128 (Carlos 11-20): was 25 (127), 45 before */
+function wheelTurn(x, y){            /* a point of the 45-degree drawing, turned to WHEEL_ANG (#fanL units) */
+  var a = (WHEEL_ANG - 45)*Math.PI/180, dx = x - 109.2, dy = y - 109.2;
+  return [109.2 + dx*Math.cos(a) - dy*Math.sin(a), 109.2 + dx*Math.sin(a) + dy*Math.cos(a)];
+}
+function wheelAngApply(){
+  var g = el('wTilt'), L = el('wArL'), R = el('wArR'), p;
+  if (g) g.setAttribute('transform', 'rotate(' + (WHEEL_ANG - 45) + ' 109.2 109.2)');
+  p = wheelTurn(49.8, 49.8);   if (L){ L.setAttribute('x', p[0].toFixed(1)); L.setAttribute('y', p[1].toFixed(1)); }
+  p = wheelTurn(168.6, 168.6); if (R){ R.setAttribute('x', p[0].toFixed(1)); R.setAttribute('y', p[1].toFixed(1)); }
+}
+function wheelMidRect(){           /* build 127: the WHEEL's middle strip in viewport pixels, from its turned corners */
+  var n = el('fanL'), r, k, M = TUT_AIDW.M, i, p, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  if (!n || !n.getBoundingClientRect) return null;
+  r = n.getBoundingClientRect(); if (!(r.width > 0)) return null;
+  k = r.width/218;
+  for (i = 0; i < M.length; i += 2){ p = wheelTurn(M[i], M[i+1]);
+    x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  return [r.left + x0*k, r.top + y0*k, (x1 - x0)*k, (y1 - y0)*k];
+}
 var FANS=[
   { id:'fanL', vbw:218, vbh:218, pvx:109.2, pvy:109.2, dir:null,
-    axis:true, ang:45, neut:38,
+    axis:true, ang:WHEEL_ANG, neut:38,   /* build 127: was 45 */
     ids:['wRight','wUp','wLeft'],
     keys:[['right'],[],['left']] },
   /* Sector 3 is the trigger. It is not a wedge on the arc — it is the bar that
@@ -3999,6 +4163,7 @@ function fansRelease(){ for (var i=0;i<FANS.length;i++) fanSet(FANS[i],null); }
     function(){ fireHeld=true; if (state==='playing') fire(); },
     function(){ fireHeld=false; });
   for (var i=0;i<FANS.length;i++) bindFan(FANS[i]);
+  wheelAngApply();                      /* build 127 */
   bindTap(el('bPause'), function(){
     if (state==='playing') state='paused'; else if (state==='paused') state='playing';
   });
@@ -4328,14 +4493,14 @@ var PAD_ACTS={
   learn:  function(){ startLearn(); },
   report: function(){ if (state==='gameover') bbOpen(); },   /* build 116 */
   resume: function(){ state='playing'; },
-  garage: function(){ if (!SLAB_ST[state]) return; garOpen(state); },   /* build 92: menus only; 97: garOpen */
-  info:   function(){ if (!SLAB_ST[state]) return; infoFrom=state; infoPage=0; state='info'; },
+  garage: function(){ if (!garHere()) return; garOpen(state); },   /* build 92: menus only; 97: garOpen; 128: the title only; 131: + game over */
+  info:   function(){ if (!SLAB_ST[state]) return; infoFrom=state; infoPage=0; state='info'; uiTick135(); },
   infoPrev: function(){ infoPage=(infoPage+INFO_PAGES-1)%INFO_PAGES; },
   infoNext: function(){ infoPage=(infoPage+1)%INFO_PAGES; },
-  back:   function(){ if (state==='garage') garBack(); else if (state==='info') state=infoFrom; },   /* build 92; 97: garBack */
-  menu:   function(){ if (state==='paused') leaveAsk(); else leaveNow(); },   /* build 103: from a race it asks first */
+  back:   function(){ if (state==='garage') garBack(); else if (state==='info'){ state=infoFrom; uiBack135(); } },   /* build 92; 97: garBack */
+  menu:   function(){ if (state==='paused'){ uiTick135(); leaveAsk(); } else leaveNow(); },   /* build 103: from a race it asks first */
   sound:  function(){ cycleAudio(); },
-  lang:   function(){ toggleLang(); padState=null; },
+  lang:   function(){ toggleLang(); uiTick135(); padState=null; },
   mode:   function(){ toggleMode(); padState=null; },
   full:   function(){ toggleFullscreen(); padState=null; },
   rowUp:  function(){ garageKey('ArrowUp'); },
@@ -4408,16 +4573,21 @@ function syncPad(){
                [T('MOB_LEARN'),'learn']] :
             state==='paused' ?
               [[T('MOB_RESUME'),'resume'],
+               [T('MOB_MAIN_MENU'),'menu']] :      /* build 128: no GARAGE mid-run */
+              (!OVR131 ? (tutOffer() ?
+              [[T('MOB_RACE_AGAIN'),'start'],
                [T('MOB_MAIN_MENU'),'menu'],
-               [T('MOB_GARAGE'),'garage']] :
-              (tutOffer() ?
+               [T('MOB_LEARN'),'learn']] :
+              [[T('MOB_RACE_AGAIN'),'start'],
+               [T('MOB_MAIN_MENU'),'menu']]) :      /* build 128: the garage is on the title only */
+              (tutOffer() ?                         /* build 131: GARAGE back on game over (127's slabs) */
               [[T('MOB_RACE_AGAIN'),'start'],
                [T('MOB_MAIN_MENU'),'menu'],
                [T('MOB_GARAGE'),'garage'],
                [T('MOB_LEARN'),'learn']] :
               [[T('MOB_RACE_AGAIN'),'start'],
                [T('MOB_MAIN_MENU'),'menu'],
-               [T('MOB_GARAGE'),'garage']]);
+               [T('MOB_GARAGE'),'garage']]));
     /* build 116: with the FPS METER on, GAME OVER's last slab is FPS REPORT (it takes TUTORIAL's place; the title still has it) */
     if (state==='gameover' && fpsOn){ if (L.length>3) L.length=3; L.push([T('MOB_REPORT'),'report']); }
     var cl=document.createElement('div'); cl.className='col l';
@@ -4462,6 +4632,10 @@ cv.addEventListener('pointerdown', function(e){
   audioInit();
   /* build 106: the desktop P PAUSE box is a button too (left mouse button only) */
   if (e && (e.button===0 || e.button===undefined) && hudPauseAt(e)){ state = state==='playing' ? 'paused' : 'playing'; return; }
+  if (e && learn && state==='playing' && tutNextBox){      /* build 125: the tutorial's NEXT button */
+    var nr=cv.getBoundingClientRect();
+    if (nr.width>0 && tutNextAt((e.clientX-nr.left)*W/nr.width, (e.clientY-nr.top)*H/nr.height)){ tutNextGo(); return; }
+  }
   if (state==='title'||state==='gameover'){ beginRun(); }
   else if (state==='garage' && e){         /* build 97: tabs, chips, cards, slots... drawn on the stage */
     var gr0=cv.getBoundingClientRect();
@@ -4496,11 +4670,11 @@ function trySpawn(){
   for (i=0;i<LANES.length;i++) if (!blocked[i]) free.push(i);
   if (free.length <= 1) return;              // always leave a way through
   var lane=free[(Math.random()*free.length)|0];
-  var top=trafficTop(lap);
+  var top=TR128 ? trTop(lap) : trafficTop(lap);   /* build 128: the fastest car this lap */
   var weav=Math.random() < weaverOdds(lap);
   cars.push({
     z:z, lane:lane, x:LANES[lane],
-    speed: top*(0.55+Math.random()*0.45),
+    speed: TR128 ? top*(TR_MIN+Math.random()*(1-TR_MIN)) : top*(0.55+Math.random()*0.45),   /* build 128: 80-100 % */
     color: weav ? tvSwCol() : ZN.traffic[(Math.random()*ZN.traffic.length)|0],   /* build 114: tvSwCol (amber-peach in ALIEN PLAINS) */
     passed:false,
     weaver:weav, phase:weav?'wait':null, sigT:0, moveT:0, sigDir:0,
@@ -4530,6 +4704,7 @@ function fire(){
 /* One bolt, from wherever it came: a pickup, or a drift you banked. Kept in
    one place so the drift award cannot drift out of step with the pickup. */
 function giveBolt(src){             /* build 96: src = 'pickup' / 'drift' / 'nm' (near miss) */
+  if (learn && tut) tut.bolt=src;   /* build 124: D4 waits for a drift bolt */
   if (odT>0){                       /* already lit: top it back up */
     odT=OD_TIME; addScore(500); react('fire');   /* build 94 */
     prOd(src);                        /* build 96 */
@@ -4607,7 +4782,7 @@ function crash(rear){
      sting — but health and the clock are not in play at all, so there is
      nothing to lose and nothing to end. */
   if (learn){                       /* build 72: the lesson only says what it would have cost */
-    if (tut) tut.crashed=true;
+    if (tut){ tut.crashed=true; tut.crashN=(tut.crashN||0)+1; }   /* build 124: YELLOW counts crashes */
     say(T('T_LEARN_CRASH'),'#ff5d5d',true,null,2.2);
     return;
   }
@@ -4704,6 +4879,8 @@ function layPickups(hearts,bolts,dinos,pair){
 --------------------------------------------------------------- */
 function update(dt){
   var i,c,dz;
+  tutRdt = dt;                          /* build 124: a new tutorial step slows the game for ~3 s */
+  if (learn && tut && state==='playing' && tut.slowT < TUT_SLOW_T) dt *= tutSlowK(dt);
 
   shake *= Math.pow(0.02,dt);
   shT += dt;
@@ -4836,7 +5013,8 @@ function update(dt){
      trick. Z().cf is the centrifugal gain: VAPOR keeps 1.0 (build 58's
      behaviour, untouched) and an authored zone raises it. 2.0 is the
      recommended value for the base game once it has been played on a Mac. */
-  playerX -= curSlope*speed*dt*(0.007 + 0.024*Math.pow(spct,1.5))*Z().cf;
+  if (BEND130) playerX -= bendPush130(spct)*dt;                      /* build 130: see BEND_PK */
+  else playerX -= curSlope*speed*dt*(0.007 + 0.024*Math.pow(spct,1.5))*Z().cf;
   }
 
   if (playerX> 1.55){ playerX= 1.55; steerVel=0; phLat=0; }
@@ -5054,6 +5232,7 @@ function update(dt){
     spawnT-=dt;
     if (spawnT<=0){ spawnT=spawnGap(lap)*(0.7+Math.random()*0.7); trySpawn(); }
   }
+  bhStep(dt);                           /* build 126: drift seconds in bends; the bend hint in a normal run */
 
   for (i=pickups.length-1;i>=0;i--){
     var pk=pickups[i];
@@ -9932,7 +10111,7 @@ function resName(){ return Math.round(RES_K*100)+'% RES'; }
    The old KART stays as style 'k122' for comparison.
 =============================================================== */
 var PH_STYLES = ['121','outrun','k122','kart'];
-var PH_DEF = { v2:true, tr:true, ro:false, style:'kart', pre:'',
+var PH_DEF = { v2:false, tr:true, ro:false, style:'kart', pre:'',   /* build 124: v2 false = CLASSIC drift (120's driving) by default; KART 123 = PRO, lab only until 126 */
   bend:1.00, grip:2.00, dpull:1.00, dgrip:0.60, ang:1.00, scrub:0.10, kick:0.06, line:0.25, yaw:1.00,
   kmax:0.72, kmid:0.55, kmin:0.32, t1:0.50, t2:1.20, t3:2.20, k1:0.05, k2:0.10, k3:0.15, kscrub:0.04,
   dash:1.30, carry:0.25, dsteer:0.30, snap:1.00,
@@ -10380,10 +10559,10 @@ function phPreset(id){
 var phUp=false, phEl=null, phTaps=[], phOpenT=0;
 function phVal(k){ return k==='zp' ? phZonePull() : PH[k]; }
 function phFmt(v,u){ return u==='%' ? Math.round(v*100)+'%' : (u==='x' ? v.toFixed(2)+'x' : (u==='s' ? v.toFixed(2)+'s' : (u==='lap' ? 'LAP '+Math.round(v) : v.toFixed(2)))); }
-function phSave(){ try{ localStorage.setItem('vaporlane.phys123', JSON.stringify(PH)); }catch(_){} }
+function phSave(){ try{ localStorage.setItem('vaporlane.phys124', JSON.stringify(PH)); }catch(_){} }
 function phLoad(){
   try{
-    var o=JSON.parse(localStorage.getItem('vaporlane.phys123')||'null'), k;
+    var o=JSON.parse(localStorage.getItem('vaporlane.phys124')||'null'), k;
     if (!o || typeof o!=='object') return;
     for (k in PH_DEF) if (k!=='zp' && typeof o[k]===typeof PH_DEF[k]) PH[k]=o[k];
     if (PH_STYLES.indexOf(PH.style)<0) PH.style=PH_DEF.style;
@@ -11993,7 +12172,7 @@ function drawBendWarning(){
   var dir=warnSlope>0?1:-1;
   var n  =mag>0.66?3:(mag>0.38?2:1);
   var col=mag>0.66?'#ff4d6d':(mag>0.38?'#ffd23f':'#21e6ff');
-  var y=94;
+  var y=(learn && tutPanBot) ? tutPanBot + 16 : 94;   /* build 124: under the tutorial panel */
   ctx.save();
   ctx.globalAlpha=0.45+0.55*mag;
   ctx.strokeStyle=col; ctx.lineWidth=3;
@@ -12035,7 +12214,7 @@ function drawHUD(){
      place in the HUD where a label shares its row with a live countdown,
      and at LABEL the Spanish SOBRECARGA runs straight into its own
      seconds. Widening those two panels would let them join the rest. */
-  if (learn) drawLearnPanel();          /* build 72: step counter instead of SCORE / BEST */
+  if (learn || (TITLE134 && state==='title')) { }   /* build 134: no SCORE / BEST on the title. build 124: the step count is in the tutorial panel (drawTutPanel); 72-123 drew drawLearnPanel() */
   else {
   panel(12,12,224,62);
   monoText(T('SCORE'),24,34,TS.LABEL*UI,'#8a7ec4');
@@ -12056,6 +12235,7 @@ function drawHUD(){
   }
 
   }
+  if (!learn){                          /* build 124: no LAP box in the tutorial (its panel is there) */
   panel(W/2-94,12,188,62);
   if (mode==='cruise' || learn){
     monoText(T('LAP'),W/2,34,TS.LABEL*UI,'#8a7ec4','center');
@@ -12068,6 +12248,7 @@ function drawHUD(){
     var tTxt = timeLeft>=100 ? String(Math.round(timeLeft)) : timeLeft.toFixed(1);
     glowText(tTxt,W/2+34,63,TS.HERO,low?'#ff4d6d':(timeLeft>60?'#21e6ff':'#7cff4f'),'center',low?24:10);
     ctx.fillStyle='rgba(124,58,237,.5)'; ctx.fillRect(W/2-12,26,1,41);
+  }
   }
 
   /* build 106: a small "P  PAUSE" box under SPEED, desktop only (phones have their own pause button). Same panel,
@@ -12112,6 +12293,7 @@ function drawHUD(){
     monoText(odT.toFixed(1)+'s',W-108,slot+23,TS.MICRO*UI,oEnd?'#ffd23f':'#eaf6ff','right');
   }
 
+  if (!(TITLE134 && state==='title')){   /* build 134: no SPEED box on the title */
   panel(W-236,12,224,62);
   monoText(T('SPEED'),W-24,34,TS.LABEL*UI,'#8a7ec4','right');
   glowText(kmh+' km/h',W-24,63,TS.HERO,spct>0.86?'#ff2fbe':'#ffffff','right',12);
@@ -12119,18 +12301,20 @@ function drawHUD(){
   var sg=ctx.createLinearGradient(W-224,0,W-24,0);
   sg.addColorStop(0,'#21e6ff'); sg.addColorStop(0.7,'#ff2fbe'); sg.addColorStop(1,'#ffd23f');
   ctx.fillStyle=sg; ctx.fillRect(W-224,68,200*spct,5);
+  }
 
   /* CHAIN — only on screen while one is alive, and it drains visibly so you
      can see exactly how long you have to find the next gap. */
   if (chain>0){
     var cf=clamp(chainT/NM_CHAIN_T,0,1);
     var ccol = chain>=10 ? '#ff2fbe' : (chain>=5 ? '#ffd23f' : '#7cff4f');
-    panel(16,120,206,41);
-    monoText(T('NEARMISS'),26,137,TS.LABEL*UI,'#8a7ec4');
-    glowText('x'+chain,212,147,TS.HERO,ccol,'right',12);
-    ctx.fillStyle='rgba(255,255,255,.10)'; ctx.fillRect(26,150,120,5);
+    var cdx=learn?W-236-16:0, cdy=learn?(TOUCH?80:80+HUD_PB_H+4)-120:0;   /* build 124: on the right in the tutorial */
+    panel(16+cdx,120+cdy,206,41);
+    monoText(T('NEARMISS'),26+cdx,137+cdy,TS.LABEL*UI,'#8a7ec4');
+    glowText('x'+chain,212+cdx,147+cdy,TS.HERO,ccol,'right',12);
+    ctx.fillStyle='rgba(255,255,255,.10)'; ctx.fillRect(26+cdx,150+cdy,120,5);
     ctx.fillStyle=ccol; ctx.shadowColor=ccol; ctx.shadowBlur=hb(8);
-    ctx.fillRect(26,150,120*cf,5); ctx.shadowBlur=0;
+    ctx.fillRect(26+cdx,150+cdy,120*cf,5); ctx.shadowBlur=0;
   }
 
   /* -----------------------------------------------------------------
@@ -12172,6 +12356,7 @@ function drawHUD(){
     ctx.strokeStyle='rgba(255,255,255,.22)'; ctx.lineWidth=1;
     ctx.strokeRect(16.5,400.5,199,12);
     }
+    if (DKEY_ON && !TOUCH && (state==='playing' || state==='paused')) hudDriftKey();   /* build 124: C = DRIFT */
 
     hudTag(odT>0?T('UNLIMITED'):T('SHOTS'),16,444,BTAG,
            odT>0?'#ffd23f':(shots>0?'#21e6ff':'#b9aef0'));
@@ -12215,6 +12400,7 @@ function drawHUD(){
       ctx.lineWidth=1;
     }
 
+    if (!learn || tutIs('GATE')){         /* build 124: in the tutorial only for the CHECKPOINT step */
     var barW=200, bx2=W-barW-16, by=452;
     hudTag(T('NEXT_CP'),W-16,444,BTAG,'#b9aef0','right');
     ctx.fillStyle='rgba(255,255,255,.12)'; ctx.fillRect(bx2,by,barW,13);
@@ -12229,6 +12415,7 @@ function drawHUD(){
        real stray draw call. Caught headless; the fix is the brace it should
        always have been inside. */
     ctx.strokeRect(bx2+0.5,by+0.5,barW-1,12);
+    }
   }
 
   if (state==='playing') drawBendWarning();
@@ -12238,7 +12425,10 @@ function drawHUD(){
 
   /* On the title the card is drawn by render() after drawTitle() instead
      (build 69), so a sound change made there reads on top, not behind. */
+  if (learn && tut) drawTutPanel(); else { tutPanBox = null; tutPanBot = 0; }   /* build 124 */
   if (state!=='title') drawMessages();
+  bhSync();                             /* build 126: the bend hint (a normal run) */
+  if (bh.a > 0 && state==='playing' && !learn && BH_ON) drawBendHint();
 }
 
 function iconHeart(cx,cy,sz){
@@ -12388,13 +12578,15 @@ function drawMessages(){
      peripheral vision, which is exactly where the small screen needs them
      most; the width cap and the floor are what keep the card honest. */
   var base = 1;
+  var mTop = (learn && tutPanBot) ? Math.max(MSG_TOP, tutPanBot + 8) : MSG_TOP;     /* build 124: under the tutorial panel */
+  var mFloor = (learn && tutPanBot) ? Math.max(MSG_FLOOR, mTop + 64) : MSG_FLOOR;
   var lay  = layout(base);
-  var k    = Math.min(1, MSG_MAXW/lay.bw, (MSG_FLOOR-MSG_TOP)/lay.bh);
+  var k    = Math.min(1, MSG_MAXW/lay.bw, (mFloor-mTop)/lay.bh);
   if (k < 0.995) lay = layout(base*k);
 
   for (i=0;i<msgs.length;i++) alpha=Math.max(alpha, clamp(msgs[i].life/0.55,0,1));
 
-  var bw=lay.bw, bh=lay.bh, bx=(W-bw)/2, by=MSG_TOP;
+  var bw=lay.bw, bh=lay.bh, bx=(W-bw)/2, by=mTop;
   msgBox = [bx, by, bw, bh];                     /* build 79: the tutorial's dim leaves this rectangle alone */
 
   ctx.save();
@@ -12446,6 +12638,38 @@ function drawMessages(){
 --------------------------------------------------------------- */
 function overlay(a){ ctx.fillStyle='rgba(6,2,14,'+a+')'; ctx.fillRect(0,0,W,H); }
 
+/* build 133 (Carlos's pick B, 11-21): the title's mode badge as a two-way switch. Both modes always
+   in view, the selected half lit in its colour, the other dim; under each half one short line that says
+   what the mode is for, so a new player sees ROAD TRIP = no pressure while TIMED RUN is selected.
+   R (desktop) or the phone's mode slab still flips it. Equal halves, each as wide as its longest text;
+   the caption size shrinks until the whole switch fits the stage (Spanish's caption is long). */
+var MODE_SW133 = true;
+var TITLE134 = true;   /* build 134 (Carlos): a cleaner title: no tip lines, no SCORE / BEST / SPEED boxes */
+function modeSwitch133(cru){
+  var Y=258, H2=36, FT=20, fam='"Arial Black","VL Display","Segoe UI",Impact,system-ui,sans-serif';
+  var mono='ui-monospace,Menlo,"Courier New",monospace';
+  var L=[T('MODE_RUN'),T('MODE_CRUISE')], C=[T('MODE_CAP_RUN'),T('MODE_CAP_CRUISE')];
+  var COL=['#21e6ff','#7cff4f'], on=cru?1:0, fs=TOUCH?Math.round(TS.LABEL*UI*0.85):TS.LABEL, i, sw;
+  for (;;){
+    ctx.font='900 '+FT+'px '+fam; sw=Math.max(ctx.measureText(L[0]).width,ctx.measureText(L[1]).width);
+    ctx.font='700 '+fs+'px '+mono; sw=Math.max(sw,ctx.measureText(C[0]).width,ctx.measureText(C[1]).width)+30;
+    if (sw*2<=W-80 || fs<=11) break;
+    fs--;
+  }
+  var x0=W/2-sw;
+  ctx.fillStyle='rgba(10,6,24,.55)'; rr(x0,Y,sw*2,H2,9); ctx.fill();
+  ctx.fillStyle=on?'rgba(124,255,79,.16)':'rgba(33,230,255,.16)'; rr(x0+on*sw,Y,sw,H2,9); ctx.fill();
+  ctx.strokeStyle='rgba(150,140,200,.45)'; ctx.lineWidth=2; rr(x0,Y,sw*2,H2,9); ctx.stroke();
+  ctx.strokeStyle=COL[on]; ctx.lineWidth=2.5; ctx.shadowColor=COL[on]; ctx.shadowBlur=hb(14);
+  rr(x0+on*sw,Y,sw,H2,9); ctx.stroke(); ctx.shadowBlur=0; ctx.lineWidth=1;
+  for (i=0;i<2;i++){
+    var cx=x0+sw*i+sw/2;
+    if (i===on) glowText(L[i],cx,Y+H2/2+FT*0.36,FT,COL[i],'center',10,'900');
+    else { ctx.font='900 '+FT+'px '+fam; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+           ctx.fillStyle='rgba(150,140,200,.55)'; ctx.fillText(L[i],cx,Y+H2/2+FT*0.36); }
+    monoText(C[i],cx,Y+H2+fs+3,fs,COL[i],'center');
+  }
+}
 function drawTitle(){
   overlay(0.62);
   glowText(T('LOGO_A'),W/2,164,TS.DISPLAY,'#21e6ff','center',34);
@@ -12458,6 +12682,7 @@ function drawTitle(){
      being one more caption among several. The pill grew from 36 to 42 high
      to seat HERO comfortably. */
   var cru=(mode==='cruise');
+  if (MODE_SW133){ modeSwitch133(cru); } else {   /* build 133: Carlos's pick B (false = 132's single badge) */
   var mTxt=(cru?T('MODE_CRUISE'):T('MODE_RUN'));
   var mCol=cru?'#7cff4f':'#21e6ff';
   ctx.font='900 '+TS.HERO+'px "Arial Black","VL Display","Segoe UI",Impact,system-ui,sans-serif';
@@ -12469,20 +12694,24 @@ function drawTitle(){
   rr(W/2-mw/2,264,mw,42,9); ctx.stroke();
   ctx.shadowBlur=0; ctx.lineWidth=1;
   glowText(mTxt,W/2,294,TS.HERO,mCol,'center',12,'900');
+  }
 
   /* The two lines you actually read on this screen, so they sit at BODY --
      the step above every label -- rather than at caption size. */
   if (firstLaunch && !tutSeen){
     /* build 72: nothing is saved yet, so this is somebody's first look. The two
        things that make the game easier are named instead of the usual tips. */
-    monoText(T(TOUCH?'NEW1_TOUCH':'NEW1'),W/2,336,TS.BODY*UI,'#7cff4f','center');
-    monoText(T(TOUCH?'NEW2_TOUCH':'NEW2'),W/2,360,TS.BODY*UI,'#cfd6ff','center');
-  } else {
-    monoText(T('HINT2'),W/2,336,TS.BODY,'#cfd6ff','center');
-    monoText(T('HINT3'),W/2,360,TS.BODY,'#cfd6ff','center');
+    monoText(T(TOUCH?'NEW1_TOUCH':'NEW1'),W/2,336+(MODE_SW133?6:0),TS.BODY*UI,'#7cff4f','center');
+    monoText(T(TOUCH?'NEW2_TOUCH':'NEW2'),W/2,360+(MODE_SW133?6:0),TS.BODY*UI,'#cfd6ff','center');
+  } else if (!TITLE134) {
+    monoText(T('HINT2'),W/2,336+(MODE_SW133?6:0),TS.BODY,'#cfd6ff','center');
+    monoText(T(TOUCH?'HINT3T':'HINT3'),W/2,360+(MODE_SW133?6:0),TS.BODY,'#cfd6ff','center');   /* build 126: the key / button */
   }
-  if (Math.floor(performance.now()/420)%2===0)
-    glowText(TOUCH?T('PRESS_DRIVE_TOUCH'):T('PRESS_DRIVE_KEY'),W/2,404,TS.HERO,'#7cff4f','center',18);
+  /* build 132 (Carlos): a slow soft breath (2.4 s) instead of the hard 420 ms blink: always readable */
+  var brT=0.5+0.5*Math.sin(performance.now()/2400*Math.PI*2);
+  ctx.globalAlpha=0.78+0.22*brT;
+  glowText(TOUCH?T('PRESS_DRIVE_TOUCH'):T('PRESS_DRIVE_KEY'),W/2,404,TS.HERO,'#7cff4f','center',8+16*brT);
+  ctx.globalAlpha=1;
   if (!TOUCH){ titleKeys(cru); newHereDesk(); }
   /* Portrait phones only, and only until you have tried it sideways once.
      Sized for a phone, not a desktop: the canvas is 800 logical px wide but
@@ -12567,7 +12796,7 @@ function titleKeys(cru){
      phone, where the run actions are slabs on the left and settings are tiles
      on the right. The centre (hints, PRESS ENTER, record plate) is untouched. */
   var sz=26, fs=TS.LABEL, pad=sz*0.32, i, rw=0, ROW=34, Y0=376, EDGE=22;
-  var play=[['T',T('TF_LEARN')],['C',cru?T('MODE_RUN'):T('MODE_CRUISE')],['G',T('TF_GARAGE')]];
+  var play=[['T',T('TF_LEARN')],['R',MODE_SW133?T('TF_MODE'):(cru?T('MODE_RUN'):T('MODE_CRUISE'))],['G',T('TF_GARAGE')]];
   var sets=[['I',T('TF_INFO')],['M',T('TF_SOUND')],['L',T('TF_LANG')]];
   ctx.font='700 '+fs+'px ui-monospace,Menlo,"Courier New",monospace';
   function wOf(it){ return sz+pad+ctx.measureText(it[1]).width; }
@@ -12612,14 +12841,14 @@ function drawPause(){
     /* build 111: the FPS METER line is hidden (Carlos) */
   } else {
     monoText(T('PAUSE_RESUME'),W/2,H/2+12,TS.LABEL,'#a99fdc','center');
-    monoText(T('PAUSE_GARAGE'),W/2,H/2+36,TS.LABEL,'#21e6ff','center');
-    monoText(T('PAUSE_INFO'),W/2,H/2+60,TS.LABEL,'#7cff4f','center');
+    /* build 128: no G - GARAGE line (the garage opens from the title only); the lines below moved up 24 */
+    monoText(T('PAUSE_INFO'),W/2,H/2+36,TS.LABEL,'#7cff4f','center');
     /* Build 68: M was only ever listed on HOW IT WORKS. The line carries the
        current setting, since M cycles four states (all on / no music / no
        effects / all off) and this is where you'd press it mid-run. */
-    monoText(T('PAUSE_SOUND')+'  \u00b7  '+T(AUD_MSG[audioMode]),W/2,H/2+84,TS.LABEL,'#b06cff','center');
-    monoText(T('PAUSE_LANG'),W/2,H/2+108,TS.LABEL,'#ff2fbe','center');
-    monoText(T('MENU_LINE'),W/2,H/2+132,TS.LABEL,'#ffd23f','center');
+    monoText(T('PAUSE_SOUND')+'  \u00b7  '+T(AUD_MSG[audioMode]),W/2,H/2+60,TS.LABEL,'#b06cff','center');
+    monoText(T('PAUSE_LANG'),W/2,H/2+84,TS.LABEL,'#ff2fbe','center');
+    monoText(T('MENU_LINE'),W/2,H/2+108,TS.LABEL,'#ffd23f','center');
     /* build 111: the FPS METER line is hidden (Carlos); F still toggles it on a keyboard */
   }
   if (fpsNoteT > performance.now()){          /* build 112: the hidden gesture's note, above the v.NNN label */
@@ -12852,13 +13081,18 @@ function drawOver(){
   monoText(T('OVER_LAPS')+lap+T('OVER_OVERTAKES')+overtakes+T('OVER_BEST')+best,W/2,292,TS.LABEL,'#a99fdc','center');
   var un=prUnLine(740, TS.LABEL);       /* build 96 */
   if (un) monoText(un,W/2,324,TS.LABEL,'#7cff4f','center');
-  if (Math.floor(performance.now()/420)%2===0)
-    glowText(T('OVER_AGAIN'),W/2,362,TS.HERO,'#7cff4f','center',18);
-  monoText(T('OVER_GARAGE'),W/2,394,TS.LABEL,'#21e6ff','center');
-  monoText(T('MENU_LINE'),W/2,418,TS.LABEL,'#ffd23f','center');
+  /* build 133 (Carlos): the same slow soft breath as the title's line (132) */
+  var brO=0.5+0.5*Math.sin(performance.now()/2400*Math.PI*2);
+  ctx.globalAlpha=0.78+0.22*brO;
+  glowText(T('OVER_AGAIN'),W/2,362,TS.HERO,'#7cff4f','center',8+16*brO);
+  ctx.globalAlpha=1;
+  /* build 128: no G - GARAGE line (the title only); the lines below moved up 24. build 131: back (127's lines) */
+  var oy = OVR131 ? 24 : 0;
+  if (OVR131) monoText(T('OVER_GARAGE'),W/2,394,TS.LABEL,'#21e6ff','center');
+  monoText(T('MENU_LINE'),W/2,394+oy,TS.LABEL,'#ffd23f','center');
   /* build 74: a run that ended on lap 4 or earlier offers the tutorial, always */
-  if (tutOffer()) monoText(T(TOUCH?'OVER_LEARN_TOUCH':'OVER_LEARN'),W/2,442,TS.LABEL,'#7cff4f','center');
-  if (fpsOn && !TOUCH) monoText(T('OVER_REPORT'),W/2,tutOffer()?466:442,TS.LABEL,'#21e6ff','center');   /* build 116 */
+  if (tutOffer()) monoText(T(TOUCH?'OVER_LEARN_TOUCH':'OVER_LEARN'),W/2,418+oy,TS.LABEL,'#7cff4f','center');
+  if (fpsOn && !TOUCH) monoText(T('OVER_REPORT'),W/2,(tutOffer()?442:418)+oy,TS.LABEL,'#21e6ff','center');   /* build 116 */
 }
 
 function swatchRow(label,yy,list,sel,active,paintSw,rowId){
@@ -13114,6 +13348,7 @@ function garPartGo(p){
   blip(520,0.05,'square',0.10);
 }
 function garOpen(from){
+  uiTick135();   /* build 135: entering = the pick tick */
   garFrom=from; state='garage'; garPick=false; garOw=0; garMsgT=0; garDw.k='';
   prGarEnter(); garSyncCat();
   if (GROWS[garRow].id==='ptxt'){ garPart=GCATS[garCat].rows.indexOf('plate'); garPartMem[garCat]=garPart; garRow=GROW_BY.plate; }   /* never open typing */
@@ -14831,8 +15066,8 @@ function loop(now){
    first launch, ?easy=0 puts laps 1-3 back to build 71.
 --------------------------------------------------------------- */
 var LEARN_SPEED = 0.55;                  /* tutorial top speed: share of the old lap-1 11500 */
-var LEARN_DRIFT = 2.4;                   /* the DRIFT bar fills this much faster in the tutorial */
-var LEARN_DRIFT_SPD = 0.60;              /* ...and pays out from this share of top speed (a normal run: DR_MIN_SPD 0.78) */
+var LEARN_DRIFT = 0.96;  /* build 125: was 2.4 (Carlos: 2.5x slower) */  /* the DRIFT bar's speed in the tutorial (a normal run: 1) */
+var LEARN_DRIFT_SPD = 0.40;   /* build 124: was 0.60 */              /* ...and pays out from this share of top speed (a normal run: DR_MIN_SPD 0.78) */
 var EASY_ON  = true;
 var EASY_SPD = [0.80, 0.88, 0.95];       /* laps 1, 2, 3: share of the old top speed */
 var EASY_GAP = [1.35, 1.20, 1.08];       /* laps 1, 2, 3: spawn gap multiplier (bigger = emptier) */
@@ -14842,13 +15077,13 @@ var tut = null;
 var tutSeen = false, tutDone = false, tutSkilled = false, firstLaunch = false;
 var TUT_KEY = 'vaporlane.tut', TUT_BAN = 5.5;
 var msgBox = null;                       /* build 79: the banner's rectangle in canvas units (null = none up) */
-var TUT_R_AFTER = 2;                     /* build 79: misses before the complementary text replaces the first one */
+var TUT_R_AFTER = 1; /* build 124: was 2 */                     /* build 79: misses before the complementary text replaces the first one */
 var TUT_DIM = 0.60, TUT_FADE_IN = 1.0, TUT_HOLD = 0.3, TUT_FADE_OUT = 1.2;   /* the dim: peak and timing, seconds */
 var TUT_GAP = 1.2;                       /* pause between a miss and the next scene */
 var TUT_MAXROUND = 26;                   /* a scene not finished by itself after this long counts as missed */
-var TUT_BRAKE_S = 0.3;                   /* BRAKE: seconds of brake that count */
-var TUT_DRIFT_S = 3;                     /* DRIFT: seconds of drift inside the curve that count */
-var TUT_REMIND = 10;                     /* DRIVE: seconds between reminders */
+var TUT_BRAKE_S = 0.8; /* build 124: held without letting go (was 0.3, any) */                   /* BRAKE: seconds of brake that count */
+var TUT_DRIFT_S = 5; /* build 125: was 2 (124), 3 (123) */                     /* DRIFT: seconds of drift inside the curve that count */
+var TUT_REMIND = 12; /* build 124: was 10 */                     /* DRIVE: seconds between reminders */
 var TUT_EXIT_AT = 4;                     /* misses on one step before the "how to leave" line */
 var QS = ''; try{ QS = location.search || ''; }catch(_){}
 function qs(k){ var m = new RegExp('[?&]'+k+'=([^&#]*)').exec(QS); return m ? decodeURIComponent(m[1]) : null; }
@@ -14857,7 +15092,7 @@ function qs(k){ var m = new RegExp('[?&]'+k+'=([^&#]*)').exec(QS); return m ? de
    controls are DOM nodes (on a desktop they do not exist, so they are skipped) */
 var HUDR = { speed:[W-240,10,232,68], lap:[W/2-98,10,196,68], drifthud:[10,368,214,50],
              shots:[10,420,214,64], nextcp:[W-232,420,222,50], chain:[10,116,214,50] };
-var DOMR = { steer:'fanL', gas:'wGas', brake:'wBrake', drift:'wDrift', fire:'bFire' };
+var DOMR = { steer:'fanL', gas:'wGas', brake:'wBrake', drift:'wDrift', fire:'bFire', mid:'wUp' };   /* build 125: mid = the WHEEL's middle strip */
 var tutEl = el('tut'), tutCardEl = el('tutCard'), tutSvgEl = el('tutSvg'), tutFxEl = el('tutFx');
 var tutPulsed = [], tutFxKey = '', tutFxShown = false;
 
@@ -14865,12 +15100,14 @@ var tutPulsed = [], tutFxKey = '', tutFxShown = false;
 function tutLoad(){
   try{
     var d = JSON.parse(store.getItem(TUT_KEY) || 'null');
-    if (d && typeof d === 'object'){ tutSeen = !!d.seen; tutDone = !!d.done; tutSkilled = !!d.skill; }
+    if (d && typeof d === 'object'){ tutSeen = !!d.seen; tutDone = !!d.done; tutSkilled = !!d.skill;
+      bhDrift = Math.min(BH_S, +d.dr || 0); bhShown = +d.bh || 0; }   /* build 126: the bend hint's counters */
   }catch(_){}
 }
 function tutSave(){
   if (!saveOK) return;
-  try{ store.setItem(TUT_KEY, JSON.stringify({v:1, seen:tutSeen?1:0, done:tutDone?1:0, skill:tutSkilled?1:0})); }catch(_){ }
+  try{ store.setItem(TUT_KEY, JSON.stringify({v:1, seen:tutSeen?1:0, done:tutDone?1:0, skill:tutSkilled?1:0,
+                                              dr:Math.round((bhDrift||0)*10)/10, bh:bhShown||0})); }catch(_){ }   /* build 126: dr, bh */
 }
 /* Runs before loadGame(): "first launch" means nothing has ever been saved. */
 function tutBoot(){
@@ -14880,7 +15117,7 @@ function tutBoot(){
     tutLoad();
   }
   firstLaunch = !had;
-  if (qs('fresh') === '1'){ firstLaunch = true; tutSeen = false; tutDone = false; tutSkilled = false; }
+  if (qs('fresh') === '1'){ firstLaunch = true; tutSeen = false; tutDone = false; tutSkilled = false; bhDrift = 0; bhShown = 0; }
   if (qs('easy') === '0') EASY_ON = false;
 }
 /* a run the player started themselves counts as having seen the offer */
@@ -14900,10 +15137,10 @@ function tutLane(){
   for (i = 0; i < LANES.length; i++){ e = Math.abs(LANES[i] - playerX); if (e < d){ d = e; b = i; } }
   return b;
 }
-function tutCar(lane, dz, spd){
+function tutCar(lane, dz, spd, sw){     /* build 124: sw = a yellow lane switcher (YELLOW) */
   var c = { z:position + Z_CAR + dz, lane:lane, x:LANES[lane], speed:spd,
             color:ZN.traffic[(Math.random()*ZN.traffic.length)|0], passed:false,
-            weaver:false, phase:null, sigT:0, moveT:0, sigDir:0, fromX:0, toLane:0,
+            weaver:!!sw, phase:sw ? 'wait' : null, sigT:0, moveT:0, sigDir:0, fromX:0, toLane:0,
             changeT:99, scripted:true };
   tvAssign(c);                          /* build 114 */
   cars.push(c);
@@ -14924,38 +15161,167 @@ function tutBendSection(){
   tut.bendZ = genN*CH; tut.bendEnd = (genN + secLen)*CH;
 }
 
-/* ---- the nine steps ----
-   enter()  runs once as the step starts (set up its counters)
-   round()  puts the scene on the road: at the start and again after every miss
-   trig()   true when the first message should come up (the thing is near enough to see)
-   watch()  runs every frame; sets tut.ok when the action has been done
-   gone()   true when the scene is over (cars passed, pickups gone, bend behind you)
-   now      advance the moment tut.ok is set, without waiting for gone()
-   info     a step with no action: advance after this many seconds
-   nudge    seconds between reminders for a step with no scene (DRIVE)
-   r        has retry texts (TUT_<ID>_R_H / _R_B / _R_BT)
-   max      this step's own limit for a scene (default TUT_MAXROUND)
-   hard     freeze the game (the closing card) */
-var TUT = [
-  { id:'DRIVE', spot:['speed','gas','steer'], after:0.3, now:true, nudge:TUT_REMIND, r:true,
-    enter:function(){ tut.steerMax = 0; },
+/* ---- the steps (build 124: tutorial v3 quick wins, Carlos 11-16; build 125: his notes on 124, 11-17;
+   build 126: SKIP THIS STEP, the drift pictures, the bend hint, 11-19) ----
+   126: after 2 misses on a step a SKIP button sits in the panel's top-right corner (tap it twice, or Enter
+   twice; a skipped step still counts, so finishing still earns PROPELLER); D2 / D3 / D4 get pictures (phone:
+   the right pad with a thumb, D3 also the WHEEL; keyboard: key caps); until a browser has drifted 3 s in
+   bends, a normal run shows a small BEND card under the bend chevrons (bhStep / drawBendHint, at the end).
+   125: read-only steps wait for NEXT (no timer); D3 needs 5 s of drift and the DRIFT bar fills 2.5x slower;
+   YELLOW weaves again and again close ahead; CLOSE PASS keeps its first text; the phone-only MIDDLE step
+   (rest the thumb on the WHEEL's middle) with an animated wheel under the panel; a bigger "C" cap that
+   lights up while C / Shift is held.
+   One new thing per step: GAS, then the WHEEL; the drift in four small steps (what it is, find the
+   button on a straight, drift a bend with a live coach line, back to gas). The text of a step stays
+   on screen until the step is done (a panel, drawTutPanel): no timer and no tap takes it away. A new
+   step slows the game to a crawl for ~3 s. The retry text comes after the FIRST miss.
+   enter()   runs once as the step starts (set up its counters)
+   round()   puts the scene on the road: at the start and again after every miss
+   trig()    true when the text should come up (the thing is near enough to see)
+   watch(dt, rdt)  runs every frame (dt = game time, slowed by the slow motion; rdt = real seconds);
+             sets tut.ok when the action has been done
+   gone()    true when the scene is over (cars passed, pickups gone, bend behind you)
+   coach()   the live line under the text: [words, number, progress 0..1]
+   now       advance the moment tut.ok is set, without waiting for gone()
+   info      a read-only step: it waits for the NEXT button in its panel (tap, click or Enter; build 125)
+   phone     only on a touch screen (MIDDLE); the list is filtered in tutInit()
+   aid       draws the step's animated picture under the panel (build 125: MIDDLE)
+   nudge     real seconds without success before the retry text (steps with no scene)
+   r         has retry texts (TUT_<ID>_R_H / _R_B / _R_BT)
+   max       this step's own limit for a scene (default TUT_MAXROUND)
+   hard      freeze the game (the closing card) */
+var TUT_GAS_S  = 3.0;                    /* GAS: seconds held without letting go */
+var TUT_SIDE_S = 0.35;                   /* WHEEL: seconds of steering each way */
+var TUT_D2_S   = 0.7;                    /* FIND DRIFT: seconds on DRIFT that count as one */
+var TUT_INFO_S = 8.0;                    /* (124: a read-only step's timer; 125 waits for NEXT instead, unused) */
+var TUT_YEL_Z  = 4000;                   /* YELLOW: its first lane change starts this close (124: its only one, at 15000) */
+var TUT_YEL_FAR = 7000;                  /* YELLOW: after that it keeps changing lanes while this close */
+var TUT_YEL_SPD = 0.85;                  /* YELLOW: its speed, share of the tutorial's top speed (124: 1500 = ~24 %) */
+var TUT_YEL_GAP = 0.8;                   /* YELLOW: seconds it holds a lane between two changes */
+var TUT_YEL_N  = 2;                      /* YELLOW: lane changes to watch (close, no crash) for the step to count */
+var TUT_MID_S  = 1.0;                    /* MIDDLE: seconds of rest on the WHEEL's middle */
+var TUT_OK_S   = 1.0;                    /* a finished step's panel stays with its tick this long */
+var TUT_SKIP_AT = 2;                     /* build 126: misses on a step before its SKIP button shows */
+var TUT_SKIP_ARM = 3.0;                  /* build 126: seconds a first tap on SKIP waits for the second */
+var TUT_SKIP_MIN = 0.35;                 /* build 126: a second tap sooner than this is the same tap (no double-tap skips) */
+var TUT_SKIP_T = 12;                     /* build 126: ...and not before this many seconds on the step (GAS misses come fast) */
+var TUT_SLOW_K = 0.15, TUT_SLOW_HOLD = 1.6, TUT_SLOW_T = 3.2;   /* a new step: the game at 15 % for 1.6 s, back to full by 3.2 s */
+var TUT_FF = '"Arial Black","VL Display","Segoe UI",Impact,system-ui,sans-serif';
+var tutRdt = 0;                          /* this frame's real seconds (update() slows its own dt) */
+var tutPanBox = null, tutPanBot = 0;     /* the panel's rectangle / bottom edge in canvas units (0 = none up) */
+var DKEY_ON = true;                      /* the "C" key cap on the DRIFT bar (keyboard; tests switch it off) */
+
+var TUT_ALL = [
+  { id:'GAS', spot:['gas','speed'], after:0.3, now:true, nudge:TUT_REMIND, r:true, noslow:true,   /* build 127 (Carlos): no slow motion on the first step */
+    enter:function(){ tut.gasT = 0; },
     trig:function(){ return true; },
-    watch:function(dt){
-      tut.steerMax = Math.max(tut.steerMax, Math.abs(playerX));
-      if (speed > maxSpeedFor(lap)*0.5 && tut.steerMax > 0.3) tut.ok = true;
+    watch:function(dt, rdt){
+      if (tut.sub !== 2) return;
+      if (keys.up) tut.gasT += rdt;
+      else if (tut.gasT > 0){
+        if (tut.gasT > 0.08){ tut.fails++; tutMsg(TUT[tut.i], tutKind(TUT[tut.i])); }   /* let go too soon = a miss */
+        tut.gasT = 0;
+      }
+      if (tut.gasT >= TUT_GAS_S) tut.ok = true;
+    },
+    coach:function(){ return [T(tut.gasT > 0 ? 'TC_HOLDING' : 'TC_HOLDIT'), tutNum(tut.gasT, TUT_GAS_S)+' s', tut.gasT/TUT_GAS_S]; } },
+  { id:'WHEEL', spot:['steer'], after:0.4, now:true, nudge:TUT_REMIND, r:true,
+    enter:function(){ tut.sL = 0; tut.sR = 0; },
+    trig:function(){ return true; },
+    watch:function(dt, rdt){
+      if (tut.sub !== 2) return;
+      if (keys.left && !keys.right) tut.sL += rdt;
+      if (keys.right && !keys.left) tut.sR += rdt;
+      if (tut.sL >= TUT_SIDE_S && tut.sR >= TUT_SIDE_S) tut.ok = true;
+    },
+    coach:function(){
+      var n = (tut.sL >= TUT_SIDE_S ? 1 : 0) + (tut.sR >= TUT_SIDE_S ? 1 : 0);
+      return [T(n ? 'TC_OTHER' : 'TC_BOTH'), n+' / 2', n/2];
+    } },
+  /* build 125 (phone only, Carlos's fix 3): rest the thumb on the WHEEL's middle strip, then slide to a
+     side and back without lifting it. FANS[0].dir: 1 = the middle, 0 = right, 2 = left, null = no thumb. */
+  { id:'MIDDLE', phone:true, spot:['mid'], after:0.4, now:true, nudge:TUT_REMIND, r:true, aid:tutAidMid,
+    enter:function(){ tut.mRest = 0; tut.mPart = 0; tut.mOut = false; },
+    trig:function(){ return true; },
+    watch:function(dt, rdt){
+      if (tut.sub !== 2) return;
+      var d = FANS[0].dir;
+      if (tut.mPart === 0){
+        if (d === 1) tut.mRest += rdt; else tut.mRest = 0;    /* a real rest: lift or slide off and it starts again */
+        if (tut.mRest >= TUT_MID_S){ tut.mPart = 1; blip(990, 0.06, 'sine', 0.10); }
+      } else {
+        if (d === 0 || d === 2) tut.mOut = true;
+        else if (d === null) tut.mOut = false;                 /* lifted: slide it, don't lift it */
+        else if (d === 1 && tut.mOut) tut.ok = true;          /* back on the middle */
+      }
+    },
+    coach:function(){
+      var d = FANS[0].dir;
+      if (tut.mPart === 0) return [T(d === 1 ? 'TC_MRESTING' : 'TC_MREST'), tutNum(tut.mRest, TUT_MID_S)+' s', 0.5*tut.mRest/TUT_MID_S];
+      return [T(tut.mOut ? 'TC_MBACK' : 'TC_MSLIDE'), '1 / 2', tut.mOut ? 0.75 : 0.5];
     } },
   { id:'BRAKE', spot:['brake','speed'], r:true,
     enter:function(){ tut.brakeT = 0; },
-    round:function(){ tut.obj = tutCar(tutLane(), 30000, 1400); },
+    round:function(){ tut.brakeT = 0; tut.obj = tutCar(tutLane(), 30000, 1400); },
     trig:function(){ return tutDz(tut.obj) <= 14000; },
-    watch:function(dt){
-      if (tut.obj && keys.down && tutDz(tut.obj) > -2000) tut.brakeT += dt;
+    watch:function(dt, rdt){
+      if (tut.obj && keys.down && tutDz(tut.obj) > -2000) tut.brakeT += rdt;   /* a real hold: */
+      else if (!tut.ok) tut.brakeT = 0;                                        /* letting go starts it again */
       if (tut.brakeT >= TUT_BRAKE_S) tut.ok = true;
     },
     gone:function(){ return tutGoneCar(tut.obj); } },
-  { id:'CRASH', spot:[], after:0.6, info:5.0,
+  { id:'CRASH', spot:[], after:0.6, info:true,
     trig:function(){ return true; } },
-  { id:'NEARMISS', spot:['chain'], r:true,
+  /* build 125 (Carlos: 124's switch happened far ahead and only once): a faster yellow car that keeps
+     changing lanes, into yours and back out (always the same two lanes), as long as it is close ahead (blink 0.8 s, move 0.8 s,
+     hold TUT_YEL_GAP; the first change at TUT_YEL_Z, then anywhere within TUT_YEL_FAR). It never leaves your
+     lane while you are catching up with it, so holding the gas still needs a brake or a lane change; slow
+     down behind it and it moves out, speed up and it comes back: it keeps weaving. Hang back further than
+     TUT_YEL_FAR and it slows down for you, so the show stays close enough to read. Done after TUT_YEL_N changes seen close with no crash, or when you pass it
+     cleanly. Then it speeds off and weaves on its own (the game's van rules), out of the next lesson's way. */
+  { id:'YELLOW', spot:[], now:true, r:true,                /* (it drives at 1500 until 14,000 ahead, then TUT_YEL_SPD) */
+    round:function(){
+      var l = tutLane();
+      tut.c0 = tut.crashN; tut.sig = false; tut.yT = 0; tut.ySw = 0; tut.yCool = 0; tut.yFast = false;
+      tut.obj = tutCar(l < 3 ? l + 1 : l - 1, 22000, 1500, true);    /* slow until you are near, so it comes up fast */
+      tut.yLane = tut.obj.lane; tut.yA = l; tut.yB = tut.obj.lane;    /* it weaves between your lane and its own */
+    },
+    trig:function(){ return tutDz(tut.obj) <= TUT_YEL_Z + 3000; },
+    watch:function(dt){
+      var c = tut.obj, pl, to, dz, ttc;
+      if (!c || tutGoneCar(c)) return;
+      dz = tutDz(c);
+      if (!tut.yFast && dz <= TUT_YEL_Z + 3000) tut.yFast = true;
+      if (tut.yFast){                                       /* its pace; if you hang back it waits for you (a rubber band) */
+        var base = Math.round(maxSpeedFor(lap)*TUT_YEL_SPD);
+        c.speed = dz > TUT_YEL_FAR - 500 ? Math.max(600, Math.min(base, speed - 900)) : base;
+      }
+      if (tut.sub === 2) tut.yT += dt;
+      if (c.lane !== tut.yLane){                            /* a lane change just finished */
+        tut.yLane = c.lane;
+        if (dz <= TUT_YEL_FAR + 1000) tut.ySw++;
+      }
+      /* the first change waits until it is close (or 3 s after the text: you are hanging back) */
+      if (c.phase === 'wait' && dz <= ((tut.sig || tut.yT > 3) ? TUT_YEL_FAR : TUT_YEL_Z) && dz > 1500){
+        tut.yCool -= dt;
+        if (tut.yCool <= 0){
+          pl = tutLane();
+          to = c.lane === tut.yA ? tut.yB : tut.yA;                   /* back and forth between the same two lanes */
+          ttc = speed > c.speed ? dz/(speed - c.speed) : 99;
+          if (to === pl && ttc < 1.3) tut.yCool = 0.25;          /* too late to dodge: not into your lane now */
+          else if (c.lane === pl && speed > c.speed + 200) tut.yCool = 0.25;   /* in your lane while you catch up: it stays, you react */
+          else {
+            c.toLane = to; c.sigDir = to > c.lane ? 1 : -1; c.sigT = 0.8; c.phase = 'signal'; c.changeT = 99;
+            tut.sig = true; tut.yCool = TUT_YEL_GAP;
+          }
+        }
+      }
+      if (tut.sig && tut.crashN === tut.c0 && (tut.ySw >= TUT_YEL_N || c.passed)) tut.ok = true;
+      if (tut.ok){ c.speed = Math.round(maxSpeedFor(lap)*1.3); c.changeT = 1.5; }   /* off it goes */
+    },
+    gone:function(){ return tutGoneCar(tut.obj) || (tut.crashN !== tut.c0 && tutDz(tut.obj) < 0); } },
+  /* build 125: no retry text (Carlos: the first one, extra points + DRIFT bar, always stays) */
+  { id:'NEARMISS', spot:['chain'],
     round:function(){
       /* four slow cars in a row in the lane next to yours. 3200 apart at this speed keeps the
          passes inside the chain window (NM_CHAIN_T 1.6 s) even at half of top speed, so shaving
@@ -14965,6 +15331,7 @@ var TUT = [
     },
     trig:function(){ return tutDz(tut.slal[0]) <= 14000; },
     watch:function(dt){ if (chain >= 2) tut.ok = true; },
+    coach:function(){ return [T('TC_PASSES'), Math.min(2, chain)+' / 2', Math.min(1, chain/2)]; },
     gone:function(){
       for (var k = 0; k < tut.slal.length; k++) if (!tutGoneCar(tut.slal[k])) return false;
       return true;
@@ -14980,12 +15347,48 @@ var TUT = [
     },
     trig:function(){ return tut.pk[0].z - (position + Z_CAR) <= 13000; },
     gone:function(){ return pickups.indexOf(tut.pk[0]) < 0 && pickups.indexOf(tut.pk[1]) < 0; } },
-  { id:'DRIFT', spot:['drifthud','drift'], wait:45, max:70, r:true,
-    enter:function(){ tut.driftT = 0; },
+  { id:'D1', spot:['drifthud'], after:0.6, info:true,
+    trig:function(){ return true; } },
+  { id:'D2', spot:['drift','drifthud'], after:0.5, now:true, nudge:TUT_REMIND + 4, r:true, aid:tutAidD2,   /* 126: its picture */
+    enter:function(){ tut.dHold = 0; tut.reps = 0; },
+    trig:function(){ return true; },
+    watch:function(dt, rdt){
+      if (tut.sub !== 2) return;
+      if (keys.up && keys.down) tut.dHold += rdt;                  /* the DRIFT wedge, C or Shift = gas + brake */
+      else {
+        if (tut.dHold >= TUT_D2_S){ tut.reps++; blip(990, 0.06, 'sine', 0.10); }
+        tut.dHold = 0;
+      }
+      if (tut.reps >= 2) tut.ok = true;
+    },
+    coach:function(){
+      var w = tut.dHold <= 0 ? 'TC_TWICE' : (tut.dHold < TUT_D2_S ? 'TC_WAIT' : (TOUCH ? 'TC_BACK' : 'TC_LETGO'));
+      return [T(w), tut.reps+' / 2', Math.min(1, (tut.reps + Math.min(1, tut.dHold/TUT_D2_S)*0.9)/2)];
+    } },
+  { id:'D3', spot:['drift','steer','drifthud'], wait:45, max:70, r:true, aid:tutAidD3,
+    enter:function(){ tut.driftT = 0; tut.bolt = ''; },
     round:function(){ tut.wantBend = true; tut.bendZ = undefined; tut.bendEnd = undefined; },
     trig:function(){ return tut.bendZ !== undefined && tut.bendZ - (position + Z_CAR) <= 26000; },
     watch:function(dt){ if (tut.driftT >= TUT_DRIFT_S) tut.ok = true; },
+    coach:function(){ return [T(tutCoachD3()), tutNum(tut.driftT, TUT_DRIFT_S)+' s', tut.driftT/TUT_DRIFT_S]; },
     gone:function(){ return tut.bendEnd !== undefined && position + Z_CAR > tut.bendEnd - 3000; } },
+  { id:'D4', spot:['drifthud','gas'], after:0.2, now:true, r:true, aid:tutAidD2,
+    trig:function(){ return true; },
+    watch:function(dt){
+      if (tut.bolt === 'drift'){                                       /* a full bar banked into a SHOT (giveBolt), */
+        if (tut.sub === 2 && tut.t > 1.5 && !keys.down) tut.ok = true;  /* and you are back on the gas */
+        return;
+      }
+      if (tut.bendEnd !== undefined && !tut.wantBend && position + Z_CAR > tut.bendEnd + 1500 && !drifting){
+        tut.fails++;                                                   /* bar not full yet: another bend */
+        tut.wantBend = true; tut.bendZ = undefined; tut.bendEnd = undefined;
+        if (tut.sub === 2) tutMsg(TUT[tut.i], tutKind(TUT[tut.i]));
+      }
+    },
+    coach:function(){
+      var bar = clamp(dBank + dPot, 0, 1);
+      return [T(tutCoachD4()), T('TC_BAR')+' '+Math.round(bar*100)+' %', bar];
+    } },
   { id:'FIRE', spot:['fire','shots'], now:true, r:true,
     round:function(){
       tutAmmo();
@@ -14994,7 +15397,7 @@ var TUT = [
     watch:function(dt){ if (tut.obj && !tutGoneCar(tut.obj) && tutDz(tut.obj) > 2500) tutAmmo(); },
     trig:function(){ return tutDz(tut.obj) <= 15000; },
     gone:function(){ return tutGoneCar(tut.obj); } },
-  { id:'GATE', spot:['nextcp','lap'], now:true,
+  { id:'GATE', spot:['nextcp'], now:true,
     enter:function(){ var zc = position + Z_CAR; cpStart = zc; cpLen = 36000; nextCP = zc + cpLen; },
     trig:function(){ return nextCP - (position + Z_CAR) <= 18000; },
     watch:function(dt){ if (tut.gate) tut.ok = true; } },
@@ -15002,13 +15405,43 @@ var TUT = [
     enter:function(){ tutDone = true; tutSave(); prAdd('tutfin'); },   /* reaching the end is finishing; build 96: PROPELLER */
     trig:function(){ return true; } }
 ];
+var TUT = TUT_ALL;                       /* build 125: tutInit() filters out the phone-only steps on a keyboard */
+var tutNextBox = null;                   /* build 125: the NEXT button's rectangle in canvas units (null = none) */
+function tutNum(a, b){ return Math.min(a, b).toFixed(1)+' / '+b.toFixed(1); }
+function tutIs(id){ return !!(learn && tut && TUT[tut.i] && TUT[tut.i].id === id); }
+/* inside a bend strong enough for the drift to count (the same gate as the DRIFT bar) */
+function tutInBend(){ return Math.abs(curSlope)/S_PEAK > DR_MIN_BEND; }
+/* D3's coach line: what's missing right now, in the order the drift needs it */
+function tutCoachD3(){
+  var st = ((keys.left ? -1 : 0) + (keys.right ? 1 : 0)) !== 0, dr = keys.down;
+  if (!tutInBend()) return tut.driftT > 0 ? 'TC_NEXT' : 'TC_SOON';
+  if (!st && !dr) return TOUCH ? 'TC_BOTHD' : 'TC_BOTHC';
+  if (!st) return 'TC_STEER';
+  if (!dr) return TOUCH ? 'TC_HOLDDRIFT' : 'TC_HOLDC';
+  if (ofrOff() || Math.abs(playerX) > 0.9) return 'TC_ROAD';     /* 120's drift turns hard: hold the arrow and you are off */
+  if (speed < maxSpeedFor(lap)*LEARN_DRIFT_SPD) return 'TC_SLOW';
+  return 'TC_GOOD';
+}
+function tutCoachD4(){
+  var inB = tutInBend();
+  if (keys.down && !inB) return TOUCH ? 'TC_BACK' : 'TC_LETGO';
+  if (ofrOff() || Math.abs(playerX) > 0.9) return 'TC_ROAD';
+  if (drifting) return 'TC_KEEP';
+  if (inB) return 'TC_DRIFTNOW';
+  return 'TC_NEXT';
+}
 
 function tutInit(){
+  TUT = TUT_ALL.filter(function(b){ return !b.phone || TOUCH; });   /* build 125: MIDDLE is phone-only */
   tut = { i:-1, sub:0, t:0, t0:0, rt:0, sinceMsg:0, fails:0, ok:false, okT:0, boxOn:false, fxT:99, fxA:-1,
-          crashed:false, wantBend:false, gate:false, shownAt:0, obj:null, slal:null, pk:null, got:null,
-          steerMax:0, brakeT:0, driftT:0, bendZ:undefined, bendEnd:undefined, layKey:'' };
+          crashed:false, crashN:0, wantBend:false, gate:false, shownAt:0, obj:null, slal:null, pk:null, got:null,
+          steerMax:0, brakeT:0, driftT:0, bendZ:undefined, bendEnd:undefined, layKey:'',
+          pan:null, slowT:99, slowDone:false, gasT:0, sL:0, sR:0, dHold:0, reps:0, c0:0, sig:false, yT:0, bolt:'',
+          ySw:0, yCool:0, yLane:0, yFast:false, yA:0, yB:0, mRest:0, mPart:0, mOut:false,
+          clk:0, stT:0, skA:-1, skFree:false, skNext:false, skipped:[] };   /* build 126: SKIP */
   cpStart = 0; cpLen = 1e9; nextCP = 1e9;      /* the gate is placed by its step */
   ufoT = 1e9; hailCool = 1e9;                  /* no saucers in a lesson */
+  HUDR.chain = [W-236-6, (TOUCH ? 80 : 80+HUD_PB_H+4)-4, 214, 50];   /* build 124: the chain box sits on the right in a lesson */
   tutEnter(0);
 }
 /* Any other run: take down whatever the tutorial left up (a glowing touch control,
@@ -15020,38 +15453,52 @@ function tutClean(){
 function tutEnter(i){
   var b = TUT[i];
   tut.i = i; tut.sub = 1; tut.t = 0; tut.t0 = 0; tut.rt = 0; tut.sinceMsg = 0;
-  tut.fails = 0; tut.ok = false; tut.okT = 0; tut.boxOn = false;
+  tut.fails = 0; tut.ok = false; tut.okT = 0; tut.boxOn = false; tut.slowDone = false;
+  tut.skA = -1; tut.skFree = tut.skNext; tut.skNext = false; tut.stT = 0;   /* build 126: after a skipped D3, D4's SKIP is there at once */
   if (b.enter) b.enter();
   if (b.round) b.round();
 }
 function tutAdvance(){
   tutPulse(null); tut.boxOn = false; tutFxClear();
+  if (tut.pan && !tut.pan.done){ tut.pan.done = true; tut.pan.dT = 0; blip(1175, 0.09, 'sine', 0.10); }   /* build 124: a short tick */
   if (tut.i + 1 < TUT.length) tutEnter(tut.i + 1);
 }
-/* A missed scene: say why, wait a moment, then send the scene again. */
+/* A missed scene: wait a moment, then send the scene again (the text stays up meanwhile). */
 function tutFail(b){
   tut.fails++;
-  tut.sub = 3; tut.t0 = 0;                        /* build 79: no new banner now; it comes back with the scene */
+  tut.sub = 3; tut.t0 = 0;
 }
 function tutRoundStart(b){
-  tut.rt = 0; tut.sub = 1; tut.t0 = 0; tut.sinceMsg = 0;   /* wait for the scene to come into view, then the banner */
+  tut.rt = 0; tut.sub = 1; tut.t0 = 0; tut.sinceMsg = 0;   /* wait for the scene to come into view, then the text */
   if (b.round) b.round();
 }
-/* build 79: the first text is shown for the first two tries; the complementary one after two misses */
+/* the first text, then the retry text from the first miss (build 124: TUT_R_AFTER 1) */
 function tutKind(b){ return (b.r && tut.fails >= TUT_R_AFTER) ? 'R' : ''; }
+/* the slow motion of a new step: the share of game time this frame (also advances its clock) */
+function tutSlowK(rdt){
+  tut.slowT += rdt;
+  var t = tut.slowT, u;
+  if (t <= TUT_SLOW_HOLD) return TUT_SLOW_K;
+  if (t >= TUT_SLOW_T) return 1;
+  u = (t - TUT_SLOW_HOLD)/(TUT_SLOW_T - TUT_SLOW_HOLD); u = u*u*(3 - 2*u);
+  return TUT_SLOW_K + (1 - TUT_SLOW_K)*u;
+}
 /* called every frame of a playing tutorial, in place of the traffic spawner */
 function tutStep(dt){
   var b = TUT[tut.i]; if (!b) return;
-  if (b.watch) b.watch(dt);
+  var rdt = tutRdt;
+  tut.clk += rdt; tut.stT += rdt;                  /* build 126: real seconds (SKIP: its second tap, time on the step) */
+  if (tut.pan){ tut.pan.t += rdt; if (tut.pan.done) tut.pan.dT += rdt; }
+  if (b.watch) b.watch(dt, rdt);
   tut.rt += dt;
   if (tut.sub === 1){                              /* waiting for the thing to come into view */
     tut.t0 += dt;
-    if (tut.ok){ tut.sub = 2; tut.t = 0; tut.sinceMsg = 0; }     /* done before the message came up */
+    if (tut.ok){ tut.sub = 2; tut.t = 0; tut.sinceMsg = 0; }     /* done before the text came up */
     else if (tut.t0 >= (b.after || 0) && (b.trig() || tut.t0 > (tut.fails ? Math.min(b.wait || 40, 20) : (b.wait || 40)))) tutShow(b);
-  } else if (tut.sub === 2){                       /* the message is up: watching for the action */
-    tut.t += dt; tut.sinceMsg += dt;
+  } else if (tut.sub === 2){                       /* the text is up: watching for the action */
+    tut.t += rdt; tut.sinceMsg += rdt;
     if (b.info){
-      if (tut.t >= b.info) tutAdvance();
+      /* build 125: a read-only step waits for its NEXT button (tutNextGo); 124 moved on after 8 s */
     } else if (tut.ok){
       tut.okT += dt;
       if (b.now || !b.gone || b.gone() || tut.okT > 4) tutAdvance();
@@ -15064,32 +15511,517 @@ function tutStep(dt){
     tut.t0 += dt;
     if (tut.t0 >= TUT_GAP) tutRoundStart(b);
   }
-  tutFxFrame(dt);
+  tutFxFrame(rdt);
 }
 function tutShow(b){
   tut.sub = 2; tut.t = 0; tut.rt = 0; tut.sinceMsg = 0;
   if (b.hard){
-    tut.boxOn = false; tutFxClear();
+    tut.boxOn = false; tutFxClear(); tut.pan = null;
     state = 'tutorial'; fansRelease();
     tut.shownAt = performance.now();
     tutRender(b);
   } else {
+    if (!tut.slowDone){ tut.slowDone = true; if (!b.noslow) tut.slowT = 0; }   /* build 124: a new step slows the game (once per step); 127: not GAS */
     tutMsg(b, tutKind(b));
   }
   blip(880, 0.07, 'sine', 0.12);
 }
-/* the banner on the road: the same card the game uses for PRESS SPACE TO SHOOT.
-   kind '' is the first explanation, 'R' is the clarifying message after a miss. */
+/* build 124: the text goes into the tutorial panel and stays there until the step is done.
+   kind '' is the first explanation, 'R' the clearer one after a miss. Taps change nothing. */
 function tutMsg(b, kind){
-  var ls = tutWrap(tutText(b, 'B', kind), 40), i;
-  msgs.length = 0;
-  say(tutText(b, 'H', kind), '#7cff4f', true, null, TUT_BAN);
-  for (i = 0; i < ls.length && i < 3; i++) say(ls[i], '#cfd6ff', false, null, TUT_BAN);
-  if (kind === 'R' && tut.fails >= TUT_EXIT_AT) say(T(TOUCH ? 'TUT_EXIT_T' : 'TUT_EXIT'), '#8a7ec4', false, null, TUT_BAN);
+  var ex = ((kind === 'R' || !b.r) && tut.fails >= TUT_EXIT_AT) ? T(TOUCH ? 'TUT_EXIT_T' : 'TUT_EXIT') : '';
+  var fresh = !tut.pan || tut.pan.i !== tut.i || tut.pan.done;
+  tut.sinceMsg = 0;
+  if (!fresh && tut.pan.kind === kind && tut.pan.exit === ex) return;     /* nothing new to say */
+  tut.pan = { i:tut.i, kind:kind, h:tutText(b, 'H', kind), body:tutText(b, 'B', kind), exit:ex,
+              t:(fresh || tut.pan.kind !== kind) ? 0 : tut.pan.t, done:false, dT:0, lk:'', L:null };
   tut.boxOn = !!(b.spot && b.spot.length);
-  tut.fxT = 0; tut.sinceMsg = 0;                   /* the dim fades in again */
+  if (fresh || kind === 'R') tut.fxT = 0;          /* the dim fades in again */
   tutPulse(b.spot);
 }
+
+/* ---- build 124: the tutorial panel (top left, where SCORE / BEST and the LAP box sit in a run) ----
+   Big text that stays: heading, the sentence, the live coach line with its number and a bar. About
+   twice the old banner's size on a phone (body 29 canvas px = ~18 CSS px at 844 x 390). If a text
+   is too long it shrinks to fit, never past the horizon. */
+function tutWrapPx(s, maxw){
+  var w = String(s).split(' '), out = [], cur = '', i, t;
+  for (i = 0; i < w.length; i++){
+    t = cur ? cur+' '+w[i] : w[i];
+    if (cur && ctx.measureText(t).width > maxw){ out.push(cur); cur = w[i]; } else cur = t;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function tutPanTry(p, b, w, tag, s){
+  var ph = TOUCH, pad = Math.round((ph ? 14 : 12)*s);
+  var o = { pad:pad, fH:Math.round((ph ? 30 : 24)*s), fB:Math.round((ph ? 29 : 20)*s),
+            fC:Math.round((ph ? 23 : 17)*s), fT:Math.round((ph ? 16 : 13)*s), lines:null, ex:[], tw:0, h:0,
+            bh:b.info ? Math.round((ph ? 52 : 34)*s) : 0 };   /* build 125: the NEXT button's row */
+  ctx.font = '700 '+o.fT+'px '+TUT_FF; o.tw = ctx.measureText(tag).width;
+  ctx.font = '700 '+o.fB+'px '+TUT_FF; o.lines = tutWrapPx(p.body, w - 2*pad);
+  if (p.exit){ ctx.font = '700 '+o.fC+'px '+TUT_FF; o.ex = tutWrapPx(p.exit, w - 2*pad); }
+  o.h = Math.round(pad*0.6 + o.fH*1.04 + o.lines.length*o.fB*1.17 + o.ex.length*o.fC*1.20 +
+                   (b.coach ? o.fC*1.22 + 10 : 0) + (o.bh ? o.bh + pad*0.5 : 0) + pad*0.75);
+  return o;
+}
+function tutTick(cx, cy, s, col){
+  ctx.save();
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(3, s*0.34); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - s, cy); ctx.lineTo(cx - s*0.3, cy + s*0.72); ctx.lineTo(cx + s, cy - s*0.8); ctx.stroke();
+  ctx.restore();
+}
+function drawTutPanel(){
+  tutPanBox = null; tutPanBot = 0; tutNextBox = null; tutAidBoxes = [];   /* build 126: + the pictures */
+  var p = tut && tut.pan;
+  if (!p || (p.done && p.dT > TUT_OK_S) || (state !== 'playing' && state !== 'paused')) return;
+  var b = TUT[p.i] || {}, x = 8, y = 8, w = W - 256, tag = (p.i + 1)+' / '+TUT.length, L, s, n, i, cy, hx, hw, hm;
+  if (p.lk !== lang){                                   /* lay out once per text (and language) */
+    s = 1; n = 0;
+    /* build 125: a read-only step may reach a little past the horizon (nothing on the road to watch; its NEXT row) */
+    do { L = tutPanTry(p, b, w, tag, s); s *= 0.93; n++; } while (L.h > (TOUCH ? (b.info ? 236 : 200) : 172) && n < 9);
+    p.L = L; p.lk = lang;
+  }
+  L = p.L;
+  var col = (p.kind === 'R' && !p.done) ? '#ffd23f' : '#7cff4f';
+  var fl = p.t < 0.7 ? 1 - p.t/0.7 : 0;                /* a new text flashes once */
+  ctx.save();
+  ctx.globalAlpha = p.done ? clamp((TUT_OK_S - p.dT)/0.35, 0, 1) : 1;
+  ctx.fillStyle = 'rgba(8,4,18,.90)'; rr(x, y, w, L.h, 12); ctx.fill();
+  if (fl > 0){ ctx.fillStyle = 'rgba(124,255,79,'+(0.20*fl).toFixed(3)+')'; rr(x, y, w, L.h, 12); ctx.fill(); }
+  ctx.lineWidth = 3 + 2*fl; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = hb(14 + 18*fl);
+  rr(x, y, w, L.h, 12); ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  cy = y + L.pad*0.6 + L.fH*0.90; hx = x + L.pad;
+  if (p.done){ tutTick(hx + L.fH*0.42, cy - L.fH*0.36, L.fH*0.40, '#7cff4f'); hx += L.fH*1.0; }
+  var sk = (!p.done && tut.i === p.i && tutSkipOn()) ? tutSkipLay(L) : null, skx = 0;   /* build 126: SKIP */
+  if (sk){
+    skx = x + w - L.pad - sk.w;
+    tutSkipDraw(sk, skx, Math.round(cy - L.fH*0.36 - sk.h/2), p.t);
+  } else {
+    ctx.font = '700 '+L.fT+'px '+TUT_FF; ctx.fillStyle = '#8a7ec4'; ctx.textAlign = 'right';
+    ctx.fillText(tag, x + w - L.pad, cy);
+  }
+  ctx.textAlign = 'left';
+  ctx.font = '700 '+L.fH+'px '+TUT_FF; hw = ctx.measureText(p.h).width;
+  hm = (sk ? skx - sk.kw - 12 : x + w - L.pad - L.tw - 14) - hx;
+  if (hw > hm) ctx.font = '700 '+Math.floor(L.fH*hm/hw)+'px '+TUT_FF;
+  ctx.fillStyle = col; ctx.fillText(p.h, hx, cy);
+  cy += L.fH*0.14;
+  ctx.font = '700 '+L.fB+'px '+TUT_FF; ctx.fillStyle = p.done ? 'rgba(234,242,255,.55)' : '#eaf2ff';
+  for (i = 0; i < L.lines.length; i++){ cy += L.fB*1.17; ctx.fillText(L.lines[i], x + L.pad, cy); }
+  if (L.ex.length){
+    ctx.font = '700 '+L.fC+'px '+TUT_FF; ctx.fillStyle = '#a99fdc';
+    for (i = 0; i < L.ex.length; i++){ cy += L.fC*1.20; ctx.fillText(L.ex[i], x + L.pad, cy); }
+  }
+  var co = (!p.done && b.coach && tut.i === p.i && tut.sub === 2) ? b.coach() : null;
+  if (co){
+    cy += L.fC*1.22;
+    var nw, cw, cf = L.fC, room = w - 2*L.pad;
+    ctx.font = '700 '+cf+'px '+TUT_FF; nw = ctx.measureText(co[1]).width; cw = ctx.measureText(co[0]).width;
+    if (cw + nw + 16 > room){ cf = Math.max(10, Math.floor(cf*(room - 16)/(cw + nw))); ctx.font = '700 '+cf+'px '+TUT_FF; }
+    ctx.fillStyle = '#ffd23f'; ctx.fillText(co[0], x + L.pad, cy);
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'right'; ctx.fillText(co[1], x + w - L.pad, cy); ctx.textAlign = 'left';
+    var by = cy + 5, k = clamp(co[2] || 0, 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x + L.pad, by, room, 5);
+    if (k > 0){
+      ctx.fillStyle = '#7cff4f'; ctx.shadowColor = '#7cff4f'; ctx.shadowBlur = hb(8);
+      ctx.fillRect(x + L.pad, by, room*k, 5); ctx.shadowBlur = 0;
+    }
+  }
+  if (L.bh && !p.done && tut.i === p.i && tut.sub === 2) tutNextDraw(x, y, w, L, p.t);   /* build 125 */
+  ctx.restore();
+  tutPanBox = [x, y, w, L.h]; tutPanBot = y + L.h;
+  if (b.aid && !p.done && tut.i === p.i) b.aid(x, y + L.h + 8, p.t);  /* build 125: the step's picture (126: also between two tries) */
+}
+/* ---- build 125: NEXT on a read-only step (Carlos: 124's 8 s timer took the text away). Bottom right of
+   the panel; a tap or a click on it, or Enter, moves on. It breathes so it is found. ---- */
+function tutNextDraw(x, y, w, L, t){
+  var bh = L.bh, lab = T('TUT_NEXT'), fs = Math.round(bh*0.50), bw, bx, by, k = 0.5 + 0.5*Math.sin(t*4.2), kw, kx;
+  ctx.font = '700 '+fs+'px '+TUT_FF; bw = Math.round(ctx.measureText(lab).width + bh*1.0);
+  bx = x + w - L.pad - bw; by = y + L.h - L.pad*0.75 - bh;
+  ctx.fillStyle = 'rgba(124,255,79,'+(0.16 + 0.14*k).toFixed(3)+')'; rr(bx, by, bw, bh, bh*0.3); ctx.fill();
+  ctx.strokeStyle = '#7cff4f'; ctx.lineWidth = 2.5; ctx.shadowColor = '#7cff4f'; ctx.shadowBlur = hb(6 + 12*k);
+  rr(bx, by, bw, bh, bh*0.3); ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#f0ffe8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(lab, bx + bw/2, by + bh/2 + 1);
+  if (!TOUCH){                                        /* the key, as on the closing card */
+    ctx.font = '700 '+L.fT+'px '+TUT_FF; kw = Math.round(ctx.measureText('ENTER').width + 14); kx = bx - 10 - kw;
+    ctx.fillStyle = 'rgba(8,4,18,.55)'; rr(kx, by + bh/2 - 11, kw, 22, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(169,159,220,.75)'; ctx.lineWidth = 1; rr(kx + 0.5, by + bh/2 - 10.5, kw - 1, 21, 4); ctx.stroke();
+    ctx.fillStyle = '#d9d2ff'; ctx.fillText('ENTER', kx + kw/2, by + bh/2 + 1);
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  tutNextBox = [bx, by, bw, bh];
+}
+/* a tap / click (canvas units) on NEXT, with some room around it for a thumb */
+function tutNextAt(lx, ly){
+  var r = tutNextBox, m = 14;
+  return !!(r && lx >= r[0] - m && lx <= r[0] + r[2] + m && ly >= r[1] - m && ly <= r[1] + r[3] + m);
+}
+function tutNextGo(){
+  var b = tut && TUT[tut.i];
+  if (!learn || !b || state !== 'playing' || !tut.pan || tut.pan.done) return false;
+  if (b.info){
+    if (tut.sub !== 2) return false;
+    tutAdvance(); return true;
+  }
+  return tutSkipGo();                      /* build 126: on an action step the same tap / click / Enter is SKIP */
+}
+/* ---- build 126: SKIP THIS STEP (Carlos 11-16; his call F: a skipped step still counts as finished). After
+   TUT_SKIP_AT misses on an action step a SKIP button sits in the panel's top-right corner (where the step
+   count was). The first tap / click / Enter arms it (yellow, TAP AGAIN), a second one within TUT_SKIP_ARM
+   seconds skips; a double tap faster than TUT_SKIP_MIN counts once. Skipping takes the step's scene off
+   the road (its cars still ahead, its pickups) and moves on as if done. D4 needs D3's drift, so after a
+   skipped D3 its SKIP is there from the start. ---- */
+function tutSkipOn(){
+  var b = tut && TUT[tut.i], p = tut && tut.pan;
+  return !!(learn && b && !b.info && !b.hard && !b.final && !tut.ok && p && p.i === tut.i && !p.done &&
+            ((tut.fails >= TUT_SKIP_AT && tut.stT >= TUT_SKIP_T) || tut.skFree));
+}
+function tutSkipArmed(){ return tut.skA >= 0 && tut.clk - tut.skA <= TUT_SKIP_ARM; }
+function tutSkipGo(){
+  if (!tutSkipOn()) return false;
+  if (tutSkipArmed()){
+    if (tut.clk - tut.skA >= TUT_SKIP_MIN) tutSkip();
+    return true;
+  }
+  tut.skA = tut.clk; blip(660, 0.06, 'sine', 0.10);
+  return true;
+}
+function tutSkip(){
+  var b = TUT[tut.i], a = [tut.obj].concat(tut.slal || []), k, j;
+  for (k = 0; k < a.length; k++){                        /* its cars still ahead leave the road */
+    j = a[k] ? cars.indexOf(a[k]) : -1;
+    if (j >= 0 && !a[k].passed && tutDz(a[k]) > 0) cars.splice(j, 1);
+  }
+  for (k = 0; tut.pk && k < tut.pk.length; k++){         /* and so do its pickups */
+    j = pickups.indexOf(tut.pk[k]); if (j >= 0) pickups.splice(j, 1);
+  }
+  tut.obj = null; tut.slal = null; tut.pk = null;
+  tut.skipped.push(b.id);
+  if (b.id === 'D3') tut.skNext = true;
+  tutAdvance();
+}
+
+/* ---- build 125: MIDDLE's picture. A copy of the phone's WHEEL (the same shapes as #fanL) with a thumb
+   that rests on the middle strip, slides to the right, back, to the left, back. Under the panel, on the
+   left, next to the real WHEEL. ---- */
+var TUT_AIDW = { L:[123.4,41.4, 41.4,123.4, 6.0,88.0, 25.8,25.8, 88.0,6.0],
+                 R:[177.1,95.1, 95.1,177.1, 130.5,212.5, 192.7,192.7, 212.5,130.5],
+                 M:[140.4,35.7, 182.8,78.1, 78.1,182.8, 35.7,140.4],
+                 rg:[138.9,47.0,171.5,79.5, 132.9,53.0,165.5,85.5, 126.9,59.0,159.4,91.6, 120.9,65.0,153.4,97.6,
+                     114.9,71.1,147.4,103.6, 108.9,77.1,141.4,109.6, 72.8,113.1,105.3,145.7, 66.8,119.1,99.3,151.7,
+                     60.8,125.1,93.3,157.7, 54.8,131.2,87.3,163.7, 48.8,137.2,81.3,169.7] };
+/* where the thumb is at time t: -1 left, 0 the middle, 1 right (key frames, eased between them) */
+var TUT_AIDK = [[0,0],[1.2,0],[1.6,1],[2.2,1],[2.6,0],[3.4,0],[3.8,-1],[4.4,-1],[4.8,0],[5.2,0]];
+function tutAidPos(t, K){
+  K = K || TUT_AIDK;
+  var P = K[K.length-1][0], i, u;
+  t = t % P;
+  for (i = 1; i < K.length; i++) if (t <= K[i][0]){
+    u = (t - K[i-1][0])/(K[i][0] - K[i-1][0]); u = u*u*(3 - 2*u);
+    return K[i-1][1] + (K[i][1] - K[i-1][1])*u;
+  }
+  return 0;
+}
+function tutPoly(a, ox, oy, k){
+  ctx.beginPath(); ctx.moveTo(ox + a[0]*k, oy + a[1]*k);
+  for (var i = 2; i < a.length; i += 2) ctx.lineTo(ox + a[i]*k, oy + a[i+1]*k);
+  ctx.closePath();
+}
+function tutAidMid(x, y, t){ tutAidWheel(x, y, t, TUT_AIDK, 170); }
+/* build 126: the same WHEEL picture for D3, its thumb steering left and right (K = key frames, smax = its biggest size) */
+function tutAidWheel(x, y, t, K, smax){
+  var room = 372 - y, S = Math.max(100, Math.min(smax, room - 14)), cw = S + 16, ch = S + 12, k = S/218, i;   /* down to the DRIFT label */
+  var ox = x + 8, oy = y + 6, pos = tutAidPos(t, K), side = pos > 0.6 ? 'R' : (pos < -0.6 ? 'L' : ''), A = TUT_AIDW;
+  tutAidBoxes.push([x, y, cw, ch]);                                 /* build 126: kept out of the dim */
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,4,18,.82)'; rr(x, y, cw, ch, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(124,58,237,.65)'; ctx.lineWidth = 2; rr(x, y, cw, ch, 10); ctx.stroke();
+  ctx.font = '700 15px '+TUT_FF; ctx.fillStyle = '#a99fdc'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(T('TA_WHEEL'), x + 10, y + ch - 9);                  /* the wheel's empty lower-left corner */
+  ctx.lineJoin = 'round'; ctx.lineWidth = 2;
+  var cx = ox + 109.2*k, cy = oy + 109.2*k;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate((WHEEL_ANG - 45)*Math.PI/180); ctx.translate(-cx, -cy);   /* build 127: turned like #fanL */
+  /* the two sides: cyan while the thumb is on one */
+  tutPoly(A.L, ox, oy, k); ctx.fillStyle = side === 'L' ? 'rgba(33,230,255,.30)' : 'rgba(20,11,40,.92)'; ctx.fill();
+  ctx.strokeStyle = side === 'L' ? '#21e6ff' : 'rgba(124,58,237,.75)'; ctx.stroke();
+  tutPoly(A.R, ox, oy, k); ctx.fillStyle = side === 'R' ? 'rgba(33,230,255,.30)' : 'rgba(20,11,40,.92)'; ctx.fill();
+  ctx.strokeStyle = side === 'R' ? '#21e6ff' : 'rgba(124,58,237,.75)'; ctx.stroke();
+  /* the middle strip glows while the thumb rests on it */
+  var mg = side ? 0 : 0.55 + 0.45*Math.sin(t*5);
+  tutPoly(A.M, ox, oy, k); ctx.fillStyle = side ? 'rgba(28,18,54,.92)' : 'rgba(124,58,237,'+(0.25 + 0.20*mg).toFixed(3)+')'; ctx.fill();
+  ctx.strokeStyle = side ? 'rgba(124,58,237,.5)' : '#c4b5ff'; ctx.shadowColor = '#a78bfa'; ctx.shadowBlur = side ? 0 : hb(6 + 10*mg);
+  ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(150,125,220,.45)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (i = 0; i < A.rg.length; i += 4){ ctx.moveTo(ox + A.rg[i]*k, oy + A.rg[i+1]*k); ctx.lineTo(ox + A.rg[i+2]*k, oy + A.rg[i+3]*k); }
+  ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(167,140,255,.85)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, 13*k, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle = 'rgba(167,140,255,.85)'; ctx.beginPath(); ctx.arc(cx, cy, 4.2*k, 0, Math.PI*2); ctx.fill();
+  ctx.font = '700 '+Math.round(26*k)+'px '+TUT_FF; ctx.fillStyle = '#a99fdc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  var pa = wheelTurn(49.8, 49.8), pb = wheelTurn(168.6, 168.6);   /* build 127: upright, moved with their sides */
+  ctx.fillText('\u25C0', ox + pa[0]*k, oy + pa[1]*k); ctx.fillText('\u25B6', ox + pb[0]*k, oy + pb[1]*k);
+  /* the thumb: its pad on the strip, the rest of it coming from the lower left (the left hand) */
+  var wr = WHEEL_ANG*Math.PI/180, tx = cx + pos*82*Math.cos(wr)*k, ty = cy + pos*82*Math.sin(wr)*k;   /* build 127: along the WHEEL's axis */
+  ctx.strokeStyle = '#21e6ff'; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
+  ctx.beginPath(); ctx.arc(tx, ty, 15*k, 0, Math.PI*2); ctx.stroke();
+  ctx.save(); rr(x + 1, y + 1, cw - 2, ch - 2, 9); ctx.clip();    /* the thumb stays inside the card */
+  ctx.translate(tx, ty); ctx.rotate(0.70);                         /* tip on the contact point, the thumb runs down-left */
+  ctx.fillStyle = 'rgba(255,228,206,.92)'; ctx.strokeStyle = 'rgba(80,40,30,.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-17*k, 2*k); ctx.quadraticCurveTo(-18*k, -16*k, 0, -16*k); ctx.quadraticCurveTo(18*k, -16*k, 17*k, 2*k);
+  ctx.lineTo(19*k, 64*k); ctx.lineTo(-19*k, 64*k); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,250,246,.95)'; ctx.strokeStyle = 'rgba(120,70,60,.45)';
+  ctx.beginPath(); ctx.moveTo(-10*k, -2*k); ctx.quadraticCurveTo(-10*k, -12*k, 0, -12*k); ctx.quadraticCurveTo(10*k, -12*k, 10*k, -2*k);
+  ctx.lineTo(10*k, 10*k); ctx.quadraticCurveTo(0, 13*k, -10*k, 10*k); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+/* build 124: the drift key on the keyboard, next to the DRIFT bar (same look as the HUD's P - PAUSE box) */
+/* build 125 (Carlos): 30 % bigger (20 -> 26), and filled in DRIFT yellow while C or Shift is held */
+function hudDriftKey(){
+  var s = 26, x = 216 - s, y = 367, fs = TS.LABEL*UI*1.3, on = !!kbd.drift;
+  ctx.save();
+  if (on){
+    ctx.fillStyle = '#ffd23f'; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = hb(12);
+    rr(x + 0.5, y + 0.5, s, s, 5); ctx.fill(); ctx.shadowBlur = 0;
+    monoText('C', x + s/2 + 0.5, y + s/2 + 6.5, fs, '#1a0f2e', 'center');
+  } else {
+    ctx.fillStyle = 'rgba(8,4,18,.55)'; rr(x + 0.5, y + 0.5, s, s, 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(169,159,220,.75)'; ctx.lineWidth = 1.3; rr(x + 0.5, y + 0.5, s, s, 5); ctx.stroke();
+    monoText('C', x + s/2 + 0.5, y + s/2 + 6.5, fs, '#d9d2ff', 'center');
+  }
+  ctx.restore();
+}
+
+/* ---- build 126: the drift pictures. D2 / D4 (phone): the right pad with a thumb sliding from GAS up to
+   DRIFT, holding, and back down; D3 (phone): the WHEEL with a thumb steering left and right (Carlos's 11-17
+   tip) next to the right pad with the other thumb holding DRIFT. Each pad's picture sits next to the real
+   one: the WHEEL's under the panel on the left (like MIDDLE's), the right pad's on the right; both end at
+   the DRIFT label's height. Keyboard: key caps under the panel (D2 / D4: up held, C pressed and let go;
+   D3: C held, left and right in turn). ---- */
+var TUT_AIDK3 = [[0,0],[0.25,-1],[0.85,-1],[1.1,0],[1.35,1],[1.95,1],[2.2,0]];   /* D3: the WHEEL thumb steers left, then right */
+var TUT_AIDK2 = [[0,0],[1.0,0],[1.4,1],[2.4,1],[2.8,0],[3.6,0]];                  /* D2 / D4: 0 = on GAS, 1 = on DRIFT */
+var TUT_PAD_G = [193.9,125.8], TUT_PAD_D = [181.9,40.6];  /* the thumb on GAS / on DRIFT (#fanR units, its corner at 205,205) */
+var TUT_AID_BOT = 370;                   /* the pictures end here, just over the DRIFT label */
+var tutAidBoxes = [];                    /* this frame's picture cards (canvas units): holes in the dim */
+function tutAidRects(){                  /* ...in viewport pixels, for tutFxFrame */
+  var out = [], cr, sx, sy, i, b, p = 4;
+  if (!tutAidBoxes.length) return out;
+  cr = cv.getBoundingClientRect(); if (!cr.width) return out;
+  sx = cr.width/W; sy = cr.height/H;
+  for (i = 0; i < tutAidBoxes.length; i++){
+    b = tutAidBoxes[i];
+    out.push([cr.left + (b[0]-p)*sx, cr.top + (b[1]-p)*sy, (b[2]+2*p)*sx, (b[3]+2*p)*sy]);
+  }
+  return out;
+}
+function tutSector(cx, cy, r0, r1, a0, a1){   /* a slice of the right pad (r0 0 = GAS's quarter disc) */
+  ctx.beginPath();
+  if (r0 <= 0){ ctx.moveTo(cx, cy); ctx.arc(cx, cy, r1, a0, a1, true); }
+  else { ctx.arc(cx, cy, r1, a0, a1, true); ctx.arc(cx, cy, r0, a1, a0, false); }
+  ctx.closePath();
+}
+/* a thumb with its pad on (tx, ty); rot -0.70 = a right hand (the thumb runs down-right), 0.70 a left hand */
+function tutThumb(tx, ty, k, rot){
+  ctx.save();
+  ctx.strokeStyle = '#21e6ff'; ctx.lineWidth = 2; ctx.globalAlpha *= 0.9;
+  ctx.beginPath(); ctx.arc(tx, ty, 15*k, 0, Math.PI*2); ctx.stroke();
+  ctx.translate(tx, ty); ctx.rotate(rot);
+  ctx.fillStyle = 'rgba(255,228,206,.92)'; ctx.strokeStyle = 'rgba(80,40,30,.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-17*k, 2*k); ctx.quadraticCurveTo(-18*k, -16*k, 0, -16*k); ctx.quadraticCurveTo(18*k, -16*k, 17*k, 2*k);
+  ctx.lineTo(19*k, 64*k); ctx.lineTo(-19*k, 64*k); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,250,246,.95)'; ctx.strokeStyle = 'rgba(120,70,60,.45)';
+  ctx.beginPath(); ctx.moveTo(-10*k, -2*k); ctx.quadraticCurveTo(-10*k, -12*k, 0, -12*k); ctx.quadraticCurveTo(10*k, -12*k, 10*k, -2*k);
+  ctx.lineTo(10*k, 10*k); ctx.quadraticCurveTo(0, 13*k, -10*k, 10*k); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+/* the right pad's picture (same shapes as #fanR), right side of the screen next to the real pad.
+   K = key frames (0 GAS, 1 DRIFT); null = the thumb stays on DRIFT (D3). */
+function tutAidPad(t, K, S){
+  var cw = S + 16, ch = S + 12, x = W - 8 - cw, y = TUT_AID_BOT - ch, k = S/210, P = Math.PI;
+  var ox = x + 8, oy = y + 6, cx = ox + 205*k, cy = oy + 205*k;
+  var pos = K ? tutAidPos(t, K) : 1, lit = pos > 0.85 ? 'drift' : (pos < 0.15 ? 'gas' : ''), pul = 0.5 + 0.5*Math.sin(t*5);
+  tutAidBoxes.push([x, y, cw, ch]);
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,4,18,.82)'; rr(x, y, cw, ch, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(124,58,237,.65)'; ctx.lineWidth = 2; rr(x, y, cw, ch, 10); ctx.stroke();
+  ctx.lineJoin = 'round'; ctx.lineWidth = 2;
+  tutSector(cx, cy, 132*k, 200*k, 1.25*P, P);                          /* BRAKE: never lit here */
+  ctx.fillStyle = 'rgba(20,11,40,.92)'; ctx.fill(); ctx.strokeStyle = 'rgba(124,58,237,.75)'; ctx.stroke();
+  tutSector(cx, cy, 132*k, 200*k, 1.5*P, 1.25*P);                      /* DRIFT */
+  ctx.fillStyle = lit === 'drift' ? 'rgba(255,210,63,'+(0.30 + 0.14*pul).toFixed(3)+')' : 'rgba(20,11,40,.92)'; ctx.fill();
+  ctx.strokeStyle = lit === 'drift' ? '#ffd23f' : 'rgba(124,58,237,.75)';
+  if (lit === 'drift'){ ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = hb(6 + 8*pul); }
+  ctx.stroke(); ctx.shadowBlur = 0;
+  tutSector(cx, cy, 0, 120*k, 1.5*P, P);                               /* GAS */
+  ctx.fillStyle = lit === 'gas' ? 'rgba(124,255,79,.32)' : 'rgba(20,11,40,.96)'; ctx.fill();
+  ctx.strokeStyle = lit === 'gas' ? '#7cff4f' : 'rgba(124,255,79,.45)'; ctx.stroke();
+  ctx.font = '700 '+Math.round(Math.max(13, 19*k))+'px '+TUT_FF; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = lit === 'gas' ? '#d9ffc9' : '#a99fdc'; ctx.fillText(T('PAD_GAS'), ox + 146*k, oy + 162*k);
+  ctx.fillStyle = lit === 'drift' ? '#fff0b8' : '#a99fdc'; ctx.fillText(T('PAD_DRIFT'), ox + 122*k, oy + 62*k);
+  ctx.fillStyle = '#a99fdc'; ctx.fillText(T('PAD_BRAKE'), ox + 52*k, oy + 141.5*k);
+  var tx = ox + (TUT_PAD_G[0] + (TUT_PAD_D[0] - TUT_PAD_G[0])*pos)*k, ty = oy + (TUT_PAD_G[1] + (TUT_PAD_D[1] - TUT_PAD_G[1])*pos)*k;
+  ctx.save(); rr(x + 1, y + 1, cw - 2, ch - 2, 9); ctx.clip();      /* the thumb stays inside the card */
+  tutThumb(tx, ty, k*210/218, -0.70);
+  ctx.restore();
+  ctx.restore();
+}
+/* a key cap: lit = filled in its colour (like the HUD's C cap while held) */
+function tutCap(x, y, s, lab, on, col, fs){
+  ctx.save();
+  if (on){
+    ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = hb(12);
+    rr(x, y, s, s, s*0.2); ctx.fill(); ctx.shadowBlur = 0;
+  } else {
+    ctx.fillStyle = 'rgba(8,4,18,.55)'; rr(x, y, s, s, s*0.2); ctx.fill();
+    ctx.strokeStyle = 'rgba(169,159,220,.75)'; ctx.lineWidth = 1.5; rr(x + 0.5, y + 0.5, s - 1, s - 1, s*0.2); ctx.stroke();
+  }
+  ctx.font = '700 '+fs+'px '+TUT_FF; ctx.fillStyle = on ? '#1a0f2e' : '#d9d2ff';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, x + s/2, y + s/2 + 1);
+  ctx.restore();
+}
+/* keyboard: the keys of D2 / D4 (up held + C pressed, let go) or D3 (C held + left / right in turn), under the panel */
+function tutAidKeys(x, y, t, d3){
+  var s = 44, g = 12, fs = 21, cf = 13, pad = 12, plus = d3 ? 26 : 0, n = d3 ? 3 : 2;
+  var cw = Math.max(150, pad*2 + n*s + (n - 1)*g + plus), ch = pad + s + 8 + cf + pad, cx = x + pad, cy = y + pad, u;
+  tutAidBoxes.push([x, y, cw, ch]);
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,4,18,.82)'; rr(x, y, cw, ch, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(124,58,237,.65)'; ctx.lineWidth = 2; rr(x, y, cw, ch, 10); ctx.stroke();
+  ctx.font = '700 '+cf+'px '+TUT_FF; ctx.fillStyle = '#a99fdc'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  if (!d3){
+    u = t % 1.8;
+    tutCap(cx, cy, s, '↑', true, '#7cff4f', fs);
+    ctx.fillText(T('PAD_GAS').toUpperCase(), cx + s/2, cy + s + 6 + cf);
+    cx += s + g;
+    tutCap(cx, cy, s, 'C', u < 1.0, '#ffd23f', fs);
+    ctx.fillText(T('PAD_DRIFT').toUpperCase(), cx + s/2, cy + s + 6 + cf);
+  } else {
+    u = t % 1.6;
+    tutCap(cx, cy, s, 'C', true, '#ffd23f', fs);
+    ctx.fillText(T('PAD_DRIFT').toUpperCase(), cx + s/2, cy + s + 6 + cf);
+    cx += s + 6;
+    ctx.font = '900 '+fs+'px '+TUT_FF; ctx.fillStyle = '#eaf2ff'; ctx.textBaseline = 'middle';
+    ctx.fillText('+', cx + (plus - 6)/2, cy + s/2 + 1);
+    cx += plus;
+    tutCap(cx, cy, s, '←', u < 0.65, '#21e6ff', fs);
+    tutCap(cx + s + g, cy, s, '→', u >= 0.8 && u < 1.45, '#21e6ff', fs);
+    ctx.font = '700 '+cf+'px '+TUT_FF; ctx.fillStyle = '#a99fdc'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(T('TA_STEER'), cx + s + g/2, cy + s + 6 + cf);
+  }
+  ctx.restore();
+}
+function tutAidD2(x, y, t){ if (TOUCH) tutAidPad(t, TUT_AIDK2, 170); else tutAidKeys(x, y, t, false); }
+function tutAidD3(x, y, t){
+  if (!TOUCH){ tutAidKeys(x, y, t, true); return; }
+  tutAidWheel(x, Math.max(y, TUT_AID_BOT - 162), t, TUT_AIDK3, 150);   /* the left thumb: steer left and right */
+  tutAidPad(t, null, 150);                                             /* the right thumb: on DRIFT */
+}
+
+/* ---- build 126: SKIP's button in the panel's top-right corner (the step count's place while it shows) ---- */
+function tutSkipLay(L){
+  var ph = TOUCH, fs = Math.round(L.fH*(ph ? 0.60 : 0.62)), bh = Math.round(L.fH*(ph ? 1.20 : 1.25));
+  var l1 = T('TUT_SKIP'), l2 = T(ph ? 'TUT_SKIP_T2' : 'TUT_SKIP_K2'), w1, w2, kw = 0;
+  ctx.font = '700 '+fs+'px '+TUT_FF; w1 = ctx.measureText(l1).width; w2 = ctx.measureText(l2).width;
+  if (!ph){ ctx.font = '700 '+L.fT+'px '+TUT_FF; kw = Math.round(ctx.measureText('ENTER').width + 14) + 8; }
+  return { fs:fs, h:bh, w:Math.round(Math.max(w1, w2) + fs*1.4), kw:kw, l1:l1, l2:l2 };
+}
+function tutSkipDraw(sk, bx, by, t){
+  var armed = tutSkipArmed(), k = 0.5 + 0.5*Math.sin(t*6), kx, kw;
+  ctx.save();
+  ctx.fillStyle = armed ? 'rgba(255,210,63,'+(0.24 + 0.16*k).toFixed(3)+')' : 'rgba(169,159,220,.16)';
+  rr(bx, by, sk.w, sk.h, sk.h*0.3); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = armed ? '#ffd23f' : '#a99fdc';
+  if (armed){ ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = hb(8 + 10*k); }
+  rr(bx, by, sk.w, sk.h, sk.h*0.3); ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.font = '700 '+sk.fs+'px '+TUT_FF; ctx.fillStyle = armed ? '#fff3c4' : '#ece8ff';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(armed ? sk.l2 : sk.l1, bx + sk.w/2, by + sk.h/2 + 1);
+  if (sk.kw){                                          /* the key, as on NEXT */
+    kw = sk.kw - 8; kx = bx - sk.kw;
+    ctx.font = '700 '+Math.round(sk.fs*0.82)+'px '+TUT_FF;
+    ctx.fillStyle = 'rgba(8,4,18,.55)'; rr(kx, by + sk.h/2 - 11, kw, 22, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(169,159,220,.75)'; ctx.lineWidth = 1; rr(kx + 0.5, by + sk.h/2 - 10.5, kw - 1, 21, 4); ctx.stroke();
+    ctx.fillStyle = '#d9d2ff'; ctx.fillText('ENTER', kx + kw/2, by + sk.h/2 + 1);
+  }
+  ctx.restore();
+  tutNextBox = [bx, by, sk.w, sk.h];
+}
+
+/* ---- build 126: the bend hint in a normal run, for players who skip the tutorial (the itch commenter's
+   case: nothing said how to drift on a keyboard). Until this browser has drifted BH_S seconds inside bends
+   (anywhere, the tutorial's D3 included), a strong bend shows a small card under the bend chevrons:
+   keyboard "BEND: HOLD [C] + [<-][->]" (the caps light while held), phone "BEND: HOLD DRIFT + STEER" while
+   the DRIFT button pulses. At most once every BH_COOL s, and BH_MAX bends in all, so a player who never
+   drifts isn't told forever. Saved with the tutorial flags (vaporlane.tut: dr, bh). ---- */
+var BH_ON = true;                        /* tests switch it off */
+var BH_S = 3, BH_MAX = 12, BH_COOL = 8, BH_LONG = 6, BH_BEND = 0.35, BH_SPD = 0.5;
+var bhDrift = 0, bhShown = 0;            /* seconds drifted in bends; bends hinted (both saved) */
+var bh = { on:false, a:0, t:0, out:0, cool:3, cls:false };
+function bhLive(){ return BH_ON && bhDrift < BH_S && bhShown < BH_MAX; }
+function bhReset(){
+  if (!bh) return;
+  bh.on = false; bh.a = 0; bh.t = 0; bh.out = 0; bh.cool = 3;   /* nothing in a run's first 3 s */
+  bhSync();
+}
+/* every frame of a run (update): count drift seconds in bends; in a normal run, show / hide the card */
+function bhStep(dt){
+  if (state !== 'playing') return;
+  if (drifting && bhDrift < BH_S && tutInBend()){
+    bhDrift += dt;
+    if (bhDrift >= BH_S){ bhDrift = BH_S; tutSave(); }
+  }
+  if (learn) return;
+  var f = Math.max(Math.abs(curSlope), Math.abs(warnSlope))/S_PEAK;
+  if (bh.on){
+    bh.t += dt;
+    bh.out = f < DR_MIN_BEND ? bh.out + dt : 0;
+    if (bh.out > 0.4 || bh.t > BH_LONG || !bhLive()){ bh.on = false; bh.cool = BH_COOL; }
+  } else {
+    bh.cool -= dt;
+    if (bhLive() && bh.cool <= 0 && f > BH_BEND && speed > maxSpeedFor(lap)*BH_SPD){
+      bh.on = true; bh.t = 0; bh.out = 0; bhShown++; tutSave();
+    }
+  }
+  bh.a = clamp(bh.a + (bh.on ? dt/0.25 : -dt/0.4), 0, 1);
+}
+/* the phone's DRIFT button pulses while the card is up (and never outside a normal run) */
+function bhSync(){
+  var want = !!(TOUCH && bh.on && state === 'playing' && !learn), n;
+  if (want === bh.cls) return;
+  bh.cls = want; n = el('wDrift');
+  if (n) n.classList.toggle('tutHint', want);
+}
+function drawBendHint(){
+  var ph = TOUCH, fs = ph ? 21 : 17, cs = 28, pad = 14, gap = 8, h = ph ? 44 : 40;
+  var head = T('BH_HEAD'), body = T(ph ? 'BH_TOUCH' : 'BH_KEY'), hw, bw, pw, w, x, y, cx, cy;
+  ctx.save();
+  ctx.font = '900 '+fs+'px '+TUT_FF; hw = ctx.measureText(head).width; bw = ctx.measureText(body).width; pw = ctx.measureText('+').width;
+  w = Math.round(pad*2 + hw + gap + bw + (ph ? 0 : gap + cs + gap + pw + gap + cs*2 + 6));
+  x = Math.round(W/2 - w/2); y = 108;                               /* under the bend chevrons (y 94) */
+  if (msgBox) y = Math.max(y, Math.round(msgBox[1] + msgBox[3] + 8));
+  ctx.globalAlpha = bh.a;
+  ctx.fillStyle = 'rgba(8,4,18,.80)'; rr(x, y, w, h, 10); ctx.fill();
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = hb(10);
+  rr(x, y, w, h, 10); ctx.stroke(); ctx.shadowBlur = 0;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  cx = x + pad;
+  ctx.fillStyle = '#ffd23f'; ctx.fillText(head, cx, y + h/2 + 1); cx += hw + gap;
+  ctx.fillStyle = '#eaf2ff'; ctx.fillText(body, cx, y + h/2 + 1); cx += bw + gap;
+  if (!ph){
+    cy = Math.round(y + (h - cs)/2);
+    tutCap(cx, cy, cs, 'C', !!kbd.drift, '#ffd23f', 15); cx += cs + gap;
+    ctx.font = '900 '+fs+'px '+TUT_FF; ctx.fillStyle = '#eaf2ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('+', cx, y + h/2 + 1); cx += pw + gap;
+    tutCap(cx, cy, cs, '←', !!keys.left, '#21e6ff', 15); cx += cs + 6;
+    tutCap(cx, cy, cs, '→', !!keys.right, '#21e6ff', 15);
+  }
+  ctx.restore();
+}
+
 /* hooks from the game: a pickup collected, a car shot */
 function tutGot(kind){
   if (!tut || !tut.got || TUT[tut.i].id !== 'PICKUPS') return;
@@ -15156,10 +16088,10 @@ function tutFxAlpha(t){
 }
 /* build 79: the banner in viewport pixels (with a little room for its glow), or null */
 function tutBannerRect(){
-  if (!msgBox || !msgs.length) return null;
+  var mb = tutPanBox; if (!mb) return null;          /* build 124: the tutorial panel (was the banner, msgBox) */
   var cr = cv.getBoundingClientRect(); if (!cr.width) return null;
   var sx = cr.width/W, sy = cr.height/H, p = 5;
-  return [cr.left + (msgBox[0]-p)*sx, cr.top + (msgBox[1]-p)*sy, (msgBox[2]+2*p)*sx, (msgBox[3]+2*p)*sy];
+  return [cr.left + (mb[0]-p)*sx, cr.top + (mb[1]-p)*sy, (mb[2]+2*p)*sx, (mb[3]+2*p)*sy];
 }
 /* spotlight targets in viewport pixels */
 function tutRects(spot){
@@ -15171,6 +16103,8 @@ function tutRects(spot){
     if (HUDR[id]){
       r = HUDR[id];
       out.push([cr.left + r[0]*sx, cr.top + r[1]*sy, r[2]*sx, r[3]*sy]);
+    } else if (id === 'mid' && TOUCH && (r = wheelMidRect())){
+      out.push(r);                                       /* build 127: the strip's own corners */
     } else if (DOMR[id] && TOUCH){
       n = el(DOMR[id]); if (!n || !n.getBoundingClientRect) continue;
       r = n.getBoundingClientRect();
@@ -15192,13 +16126,15 @@ function tutFxFrame(dt){
   if (!rects.length){ if (tutFxKey) tutFxClear(); return; }
   var vw = window.innerWidth || document.documentElement.clientWidth || 800;
   var vh = window.innerHeight || document.documentElement.clientHeight || 600;
-  var bnr = tutBannerRect();
-  var key = vw+'x'+vh+'|'+tut.i+'|'+rects.join(';')+'|'+(bnr ? bnr.join(',') : '');
+  var bnr = tutBannerRect(), aid = tutAidRects();   /* build 126: the step's pictures stay bright too */
+  var key = vw+'x'+vh+'|'+tut.i+'|'+rects.join(';')+'|'+(bnr ? bnr.join(',') : '')+'|'+aid.join(';');
   if (key !== tutFxKey){
     tutFxKey = key;
     var holes = '', rings = '', i, r, p = 7, a;
     if (bnr) holes += '<rect id="tutFxBn" x="'+bnr[0].toFixed(1)+'" y="'+bnr[1].toFixed(1)+'" width="'+bnr[2].toFixed(1)+
                       '" height="'+bnr[3].toFixed(1)+'" rx="16" fill="#000"/>';
+    for (i = 0; i < aid.length; i++)
+      holes += '<rect x="'+aid[i][0].toFixed(1)+'" y="'+aid[i][1].toFixed(1)+'" width="'+aid[i][2].toFixed(1)+'" height="'+aid[i][3].toFixed(1)+'" rx="12" fill="#000"/>';
     for (i = 0; i < rects.length; i++){
       r = rects[i];
       a = 'x="'+(r[0]-p).toFixed(1)+'" y="'+(r[1]-p).toFixed(1)+'" width="'+(r[2]+2*p).toFixed(1)+
