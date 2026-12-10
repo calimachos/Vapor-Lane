@@ -3,31 +3,46 @@
 This guide records the working method established while revising Neon Rex for Vapor Lane. Read it before starting a new prop so the process stays consistent across sessions.
 
 ## Project purpose
-Road Atlas is a developer-facing visual asset library for Vapor Lane roadside/environment props. It should help inspect assets, record design feedback, preserve approved directions, and prepare structured briefs for AI-assisted review.
+Road Atlas is a developer-facing visual asset library for Vapor Lane roadside/environment props. It is the **gallery and source-of-truth catalogue**, not a per-prop review form. It should show the current working assets, their visual references, renderer references, dimensions, status, and implementation notes.
 
 ## Established Neon Rex direction
 - Asset: Neon Rex
 - Environment: Vapor Lane
 - Category: Dinosaur
+- Original asset reference supplied by user: `vapor-lane/vapor-dino-neon.png` (the original file was not found at that path on the current experiment branch; do not claim it is stored in the repository until verified).
 - Renderer reference: `decoDino`
 - Native design space: 400 × 214 px
-- Working gallery version: Ghostwild V6
+- Current gallery version: Ghostwild V6
+- Current source page: repository-root `neon-rex-ghostwild-v6.html`
+- Gallery entry: `road-atlas/index.html`
 - Direction: mischievous but intimidating; retain some of the original goofy/innocent charm without becoming childlike.
 - Key visual cues: hot-pink neon outline, dark body fill, cyan dorsal plates, hollow amber/yellow eye, restrained mouth and teeth.
 - Readability priorities: jaw must sit naturally within the head/snout; teeth should read clearly without dominating; forelimb must look attached to the torso and read as an arm with a hand/claw; legs should remain distinct; preserve the original recognizable body proportions.
-- V6 is the current gallery working direction. Do not silently replace it or treat it as a final in-game integration without explicit approval.
+- V6 is approved for inclusion in the gallery, **not yet approved as a replacement in the live game renderer**. Never conflate gallery approval with game integration.
+
+## What we learned from the Neon Rex iterations
+1. The original asset's charm matters. A technically cleaner dinosaur can still be the wrong design if it loses the goofy, slightly innocent character.
+2. The user preferred a hollow glowing eye over a filled pupil. The pupil made the character feel too innocent and children's-book-like; the hollow amber eye felt wilder and more ghostly.
+3. Keep the glow slightly irregular rather than perfectly uniform.
+4. A mouth must be anatomically anchored to the head silhouette. A floating jaw/teeth arrangement reads as misplaced.
+5. The forelimb needs a clear shoulder/upper-arm connection, elbow/forearm, and hand/claw. A small detached-looking hook is not enough.
+6. Compare each iteration to the original and the approved concept, not only to the immediately previous draft.
+7. The user wants to see a browser preview through the repository's deployed GitHub Pages URL where possible. Avoid making them repeatedly download standalone HTML files just to inspect a preview.
 
 ## Required workflow for each new prop
 1. **Inspect the real source asset first.** Use the supplied original image and repository source. Do not rely on a text description alone when an image is available.
-2. **Separate observations from proposals.** Describe what is actually visible before suggesting changes. Do not invent renderer behavior or undocumented technical constraints.
-3. **Clarify the design intent.** Capture the user's own notes, desired personality, and review focus (e.g. silhouette, readability, polish, animation).
-4. **Preserve identity.** Identify the strongest recognizable features and keep them unless the user explicitly wants a redesign.
-5. **Iterate in focused passes.** Change a small number of related features per version. Avoid redesigning the entire prop when the feedback targets one area.
-6. **Respect native dimensions.** Use the source's actual design space and aspect ratio. Do not stretch artwork to fit a preview. Always check both enlarged view and approximate gameplay size.
-7. **Use the correct rendering medium.** If the original prop is procedural canvas/vector drawing, prefer revising the drawing code so it remains editable and consistent with the existing renderer. Use a raster image only when the project needs one or the user chooses that route.
-8. **Compare against the approved reference.** Keep the original and current candidate available for comparison. Never assume a generated preview is approved.
-9. **Approval gate.** Ask the user before calling a version approved or integrating it into the game. A gallery entry is not the same as replacing the live game renderer.
-10. **Archive rejected iterations.** Keep the active gallery clean. Put discarded versions in a clearly labeled archive/history area rather than presenting them as current options.
+2. **Verify repository paths and branches.** Fetch the actual current files before editing. Never assume a filename or folder exists based on an earlier conversation.
+3. **Separate observations from proposals.** Describe what is actually visible before suggesting changes. Do not invent renderer behavior or undocumented technical constraints.
+4. **Clarify the design intent.** Capture the user's own notes, desired personality, and review focus (e.g. silhouette, readability, polish, animation).
+5. **Preserve identity.** Identify the strongest recognizable features and keep them unless the user explicitly wants a redesign.
+6. **Iterate in focused passes.** Change a small number of related features per version. Avoid redesigning the entire prop when the feedback targets one area.
+7. **Respect native dimensions.** Use the source's actual design space and aspect ratio. Do not stretch artwork to fit a preview. Always check both enlarged view and approximate gameplay size.
+8. **Use the correct rendering medium.** If the original prop is procedural canvas/vector drawing, prefer revising the drawing code so it remains editable and consistent with the existing renderer. Use a raster image only when the project needs one or the user chooses that route.
+9. **Compare against the approved reference.** Keep the original and current candidate available for comparison. Never assume a generated preview is approved.
+10. **Approval gate.** Ask the user before calling a version approved or integrating it into the game. A gallery entry is not the same as replacing the live game renderer.
+11. **Keep the gallery useful.** Show only current working/approved assets in the main gallery. Put old iterations in a clearly labeled archive/history area; do not clutter the active gallery with every draft.
+12. **Preserve history safely.** Verify exact paths before moving or deleting files. Prefer retaining commits/branches or copying versions into an archive before removing anything. Never delete branches or files just to make the gallery look tidy.
+13. **Preview/deployment discipline.** A successful commit is not proof that GitHub Pages deployed. Verify the Pages build/deployment and test the actual URL before saying the preview is live. Keep the production game homepage and renderer untouched unless the user explicitly approves a production change.
 
 ## Feedback and review brief conventions
 For every review, record:
@@ -38,15 +53,16 @@ For every review, record:
 - Separate **Observed** facts from **Suggested** changes.
 - Include a short list of risks/tradeoffs and a concrete next pass.
 
-The gallery's Review Desk stores notes locally in the user's browser. The **Copy AI Review Brief** action prepares a structured prompt for the user to paste into a ChatGPT conversation. It does not transmit data automatically. Export JSON to back up or move review notes between browsers/devices.
+If a separate review form is useful, it must be clearly presented as an optional tool. It is not the Road Atlas itself. The main Road Atlas should remain a browsable gallery.
 
 ## Repository conventions
 - Keep the main game renderer untouched during isolated concept work.
-- Store gallery pages under `road-atlas/`.
-- Use descriptive, versioned filenames for isolated experiments (e.g. `neon-rex-ghostwild-v6.html`).
+- Store gallery pages and catalogue documentation under `road-atlas/`.
+- Keep isolated procedural concept pages in descriptive, versioned filenames (e.g. `neon-rex-ghostwild-v6.html`).
 - Keep one clearly identified working version in the gallery; link archived/rejected experiments separately.
 - Commit source changes to the working experiment branch first. Verify the commit and the GitHub Pages deployment before telling the user a live page is updated.
 - Do not claim a page is deployed merely because a commit succeeded.
+- Do not assume a folder is published by GitHub Pages just because it exists in a non-deployed branch.
 
 ## Session handoff checklist
 At the start of a future prop session:
@@ -56,3 +72,4 @@ At the start of a future prop session:
 - Confirm source dimensions and renderer reference from repository evidence.
 - Ask only for missing essential information; do not make the user repeat details already documented.
 - Keep the original game asset unchanged until the user explicitly approves integration.
+- End with one clear next action for the user, not an unnecessary new tool or review form.
