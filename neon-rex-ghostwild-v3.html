@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vapor Lane — Neon Rex Ghostwild V3</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;padding:clamp(14px,3vw,30px);background:#070610;color:#e9e5ff;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+main{max-width:1100px;margin:auto}h1{margin:0 0 8px;color:#31eaff;font-size:clamp(21px,3vw,32px);letter-spacing:.035em}
+p{color:#b7b2ca}.bar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+button{padding:10px 14px;border:1px solid #31506e;border-radius:7px;background:#111b2d;color:#e9f8ff;font:inherit;cursor:pointer}
+button.active{border-color:#ff36c9;background:#29102d;box-shadow:0 0 14px #ff36c955}
+button:hover{border-color:#36eaff}.stage{width:100%;overflow:hidden;border:1px solid #33415f;border-radius:12px;background-color:#0c0b1a;background-image:linear-gradient(45deg,#19182b 25%,transparent 25%),linear-gradient(-45deg,#19182b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#19182b 75%),linear-gradient(-45deg,transparent 75%,#19182b 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
+canvas{display:block;width:100%;height:auto;image-rendering:auto}.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:#aaa5be;font-size:13px}
+.note{margin-top:20px;padding:10px 14px;border-left:3px solid #28dff2;background:#101321;color:#c8c5d8}
+</style></head>
+<body><main>
+<h1>ROAD ATLAS / NEON REX — GHOSTWILD V3</h1>
+<p>Procedural Canvas revision · native 400 × 214 design canvas · transparent export · original game renderer untouched.</p>
+<div class="bar"><button id="v1">V1 SHAPE</button><button id="v3" class="active">GHOSTWILD V3</button><button id="download">DOWNLOAD TRANSPARENT PNG</button></div>
+<div class="stage"><canvas id="view" width="400" height="214"></canvas></div>
+<div class="meta"><span>Native design space: 400 × 214 px</span><span>Responsive preview: 1:1 proportions</span><span id="mode">Mode: Ghostwild V3</span></div>
+<div class="note"><b>V3 focus:</b> restore the missing face and forearm details, make the little claws legible, keep the hollow amber eye, and bring back a slightly goofy dinosaur character without turning it into a children's-book mascot.</div>
+</main>
+<script>
+const c=document.getElementById('view'),x=c.getContext('2d');let mode='v3';
+function path(d){return new Path2D(d)}
+function line(p,color='#ff36ca',w=2.8,glow=8){x.save();x.strokeStyle=color;x.lineWidth=w;x.lineJoin='round';x.lineCap='round';x.shadowColor=color;x.shadowBlur=glow;x.stroke(p);x.restore()}
+function shape(p,fill='#19082f'){x.fillStyle=fill;x.fill(p);line(p)}
+const body=path('M8 171 Q32 162 58 148 L111 119 Q155 94 194 83 Q222 75 245 79 Q266 82 282 75 Q296 69 306 55 Q318 37 338 34 Q356 31 371 40 Q382 47 380 58 Q378 66 365 69 L344 74 Q333 77 327 88 L309 112 Q301 127 294 140 Q284 158 264 166 Q244 174 224 174 L199 171 Q180 163 160 165 L111 176 Q56 181 8 171 Z');
+const v1=path('M8 171 L56 153 L110 120 L165 94 L216 81 L255 82 L286 76 L310 55 L338 34 L369 39 L381 55 L371 68 L342 75 L321 91 L299 126 L280 157 L253 174 L222 176 L190 165 L157 165 L108 177 Z');
+function leg(px,py,front){x.save();x.translate(px,py);const p=path(front?'M0 0 Q13 -5 23 2 L26 20 L18 31 L35 40 L33 45 L-3 45 L-6 39 L5 31 L2 16 Z':'M0 0 Q12 -5 21 2 L23 19 L16 29 L31 38 L29 43 L-5 43 L-7 37 L3 29 L1 14 Z');x.fillStyle=front?'#19082f':'#10071f';x.fill(p);line(p,front?'#ff36ca':'#bd2dbb',front?2.8:2.1,7);x.restore()}
+function drawV3(){
+ // rear leg first, then torso so the hip connection reads as one creature
+ leg(216,158,false);
+ shape(body);
+ // irregular cyan dorsal plates, individually stroked
+ const spikes=['M157 103 L164 91 L171 99','M172 96 L180 82 L187 92','M190 89 L198 76 L205 86','M208 84 L216 72 L224 82','M226 81 L235 70 L242 80','M244 80 L252 73 L260 82','M261 82 L269 76 L276 83'];
+ for(const d of spikes)line(path(d),'#31eaff',2.8,8);
+ // neck/shoulder contour
+ line(path('M287 91 Q300 83 312 87'),'#9a55dc',1.4,4);
+ // arm emerges from torso; palm and three distinct little claws
+ const arm=path('M292 116 Q299 108 307 111 L313 119 L309 127 L321 134 L317 139 L304 133 L298 128 L292 134 L287 130 L292 122 L288 120 Z');
+ shape(arm); 
+ for(let i=0;i<3;i++){const xx=315+i*2.8, yy=134+i*1.4;line(path('M'+xx+' '+yy+' q5 1 5 6'),'#ffd8f5',1.5,3)}
+ // head/jaw line with a modest muzzle, slightly lopsided for personality
+ const jaw=path('M337 75 Q350 78 365 72 Q375 70 380 75 Q373 85 360 87 Q346 87 337 81 Z');
+ x.fillStyle='#10051f';x.fill(jaw);line(jaw,'#ff62d5',2,6);
+ for(let i=0;i<4;i++){let xx=345+i*7;x.fillStyle='#f5eaff';x.beginPath();x.moveTo(xx,77);x.lineTo(xx+2.5,82+(i%2));x.lineTo(xx+5,77);x.fill()}
+ // hollow amber eye, deliberately no round black pupil
+ x.save();x.translate(354,51);const eye=path('M-8 0 Q-5 -9 3 -9 Q12 -8 12 1 Q11 9 2 10 Q-7 9 -8 0 Z');x.shadowColor='#ffc83e';x.shadowBlur=11;x.fillStyle='#ffc83e';x.fill(eye);x.shadowBlur=0;x.fillStyle='#24102c';x.beginPath();x.ellipse(2,1,2.7,5,-.15,0,Math.PI*2);x.fill();x.strokeStyle='#ffe58a';x.lineWidth=1.2;x.stroke(eye);x.restore();
+ // front leg over body edge; readable two-toed foot
+ leg(236,158,true);
+ // tiny toe cuts
+ line(path('M259 199 l-5 4 M267 199 l-3 4'),'#ff8be5',1.3,3);
+}
+function drawV1(){shape(v1);line(path('M158 103 L170 87 L181 96 L194 78 L206 88 L220 72 L232 82 L246 72 L258 83 L271 77'),'#31eaff',3.1,8);x.fillStyle='#ffc83e';x.beginPath();x.arc(354,51,6,0,Math.PI*2);x.fill()}
+function draw(){x.clearRect(0,0,400,214);x.save();if(mode==='v3')drawV3();else drawV1();x.restore();document.getElementById('mode').textContent='Mode: '+(mode==='v3'?'Ghostwild V3':'V1 shape');document.getElementById('v1').classList.toggle('active',mode==='v1');document.getElementById('v3').classList.toggle('active',mode==='v3')}
+document.getElementById('v1').onclick=()=>{mode='v1';draw()};document.getElementById('v3').onclick=()=>{mode='v3';draw()};document.getElementById('download').onclick=()=>{const a=document.createElement('a');a.download='neon-rex-ghostwild-v3.png';a.href=c.toDataURL('image/png');a.click()};draw();
+</script></body></html>
