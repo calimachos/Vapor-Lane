@@ -18310,7 +18310,7 @@ if (qs('roadatlas') === '1') {
       var pad=24, sx=Math.max(0,minX-pad), sy=Math.max(0,minY-pad);
       var ex=Math.min(source.width-1,maxX+pad), ey=Math.min(source.height-1,maxY+pad);
       var out=document.createElement('canvas'); out.width=ex-sx+1; out.height=ey-sy+1;
-      out.getContext('2d').drawImage(source,sx,sy,out.width,out.height);
+      out.getContext('2d').drawImage(source,sx,sy,ex-sx+1,ey-sy+1,0,0,out.width,out.height);
       return out;
     }
 
