@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070610">
+<title>Vapor Lane — Road Atlas</title>
+<style>
+:root{color-scheme:dark;--bg:#070610;--panel:#101321;--line:#33415f;--cyan:#31eaff;--pink:#ff36ca;--muted:#aaa5be}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1a0c31 0%,#090713 48%,#05040a 100%);color:#e9e5ff;font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;padding:clamp(16px,3vw,36px)}
+main{max-width:1180px;margin:auto}
+header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:24px}
+.kicker{color:var(--pink);letter-spacing:.16em;font-size:12px;text-transform:uppercase}
+h1{color:var(--cyan);font-size:clamp(28px,5vw,48px);line-height:1.1;margin:8px 0}
+.sub{color:#b7b2ca;max-width:760px;margin:0}
+.status{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:6px 10px;border:1px solid #276b61;border-radius:5px;color:#9df5cf;background:#10231f;font-size:12px}
+h2{font-size:20px;margin:0 0 14px;color:#f3edff}
+.asset{border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#111323,#090914);overflow:hidden;box-shadow:0 18px 60px #0008}
+.asset-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:18px 20px;border-bottom:1px solid var(--line)}
+.asset-head h2{margin:0 0 5px;font-size:23px}
+.meta{color:var(--muted);font-size:12px}
+.tag{border:1px solid #6d286b;color:#ff9be7;border-radius:4px;padding:5px 8px;font-size:11px;white-space:nowrap}
+.preview{padding:12px;background:#090812}
+iframe{display:block;width:100%;height:640px;border:0;border-radius:8px;background:#070610}
+.details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.detail{background:#0d0e1b;padding:16px 18px;min-width:0}
+.detail h3{font-size:12px;color:var(--cyan);letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px}
+.detail p{margin:0;color:#c7c2d8;font-size:13px}
+.footer{color:#817c96;font-size:12px;margin:18px 2px}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+@media(max-width:760px){.details{grid-template-columns:1fr}iframe{height:590px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">Vapor Lane · Developer Asset Archive</div>
+<h1>THE ROAD ATLAS</h1>
+<p class="sub">A working visual library for roadside props, environment assets and renderer references. Each entry keeps its live design preview close to the notes that guide future revisions.</p>
+<div class="status">● GALLERY ONLINE · FIRST APPROVED ASSET INTEGRATED</div>
+</header>
+
+<section class="asset" aria-labelledby="neon-rex-title">
+<div class="asset-head">
+<div>
+<h2 id="neon-rex-title">NEON REX — GHOSTWILD V6</h2>
+<div class="meta">Vapor Lane · Dinosaur · Renderer: <strong>decoDino</strong> · Design space: 400 × 214 px</div>
+</div>
+<span class="tag">APPROVED WORKING DIRECTION</span>
+</div>
+<div class="preview">
+<iframe src="../neon-rex-ghostwild-v6.html" title="Neon Rex Ghostwild V6 procedural canvas preview" loading="eager"></iframe>
+</div>
+<div class="details">
+<div class="detail">
+<h3>Visual direction</h3>
+<p>Compact side-profile silhouette, mischievous but intimidating. Keep the hollow amber eye, restrained jaw and teeth, cyan dorsal plates, and hot-pink neon outline.</p>
+</div>
+<div class="detail">
+<h3>Readability priorities</h3>
+<p>Preserve the recognizable original body proportions. Keep the mouth seated inside the snout, the forelimb visibly attached with a readable elbow and clawed hand, and the legs distinct at small scale.</p>
+</div>
+<div class="detail">
+<h3>Workflow notes</h3>
+<p>Use the native 400 × 214 canvas as the source of truth. Review at both enlarged and gameplay-like sizes. Make focused changes, compare against the approved silhouette, and keep discarded iterations out of the working gallery.</p>
+</div>
+</div>
+</section>
+
+<p class="footer">Road Atlas · Prototype gallery entry 01 · The original game renderer remains untouched. <a href="../neon-rex-ghostwild-v6.html">Open the standalone V6 design page</a> · <a href="https://github.com/calimachos/Vapor-Lane/blob/road-atlas-experiment/road-atlas/index.html">View this gallery source</a></p>
+</main>
+</body>
+</html>
