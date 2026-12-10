@@ -6,80 +6,113 @@
 <meta name="theme-color" content="#070610">
 <title>Vapor Lane — The Road Atlas</title>
 <style>
-:root{color-scheme:dark;--bg:#070610;--panel:#101321;--line:#33415f;--cyan:#31eaff;--pink:#ff36ca;--muted:#aaa5be;--green:#9df5cf}
+:root{color-scheme:dark;--bg:#070610;--panel:#101321;--line:#33415f;--cyan:#31eaff;--pink:#ff36ca;--muted:#aaa5be;--green:#9df5cf;--amber:#ffd27a}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1a0c31 0%,#090713 48%,#05040a 100%);color:#e9e5ff;font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
-main{max-width:1240px;margin:auto;padding:clamp(16px,3vw,36px)}
-header{padding:12px 0 24px;border-bottom:1px solid var(--line);margin-bottom:26px}
+main{max-width:1380px;margin:auto;padding:clamp(16px,3vw,36px)}
+header{padding:12px 0 22px;border-bottom:1px solid var(--line)}
 .kicker{font-size:12px;color:var(--pink);letter-spacing:.18em;text-transform:uppercase}
 h1{font-size:clamp(30px,5vw,52px);line-height:1.08;color:var(--cyan);margin:8px 0}
-.intro{max-width:760px;color:#b7b2ca;margin:0}
+.intro{max-width:850px;color:#b7b2ca;margin:0}
 .status{display:inline-flex;gap:8px;align-items:center;margin-top:16px;padding:6px 10px;border:1px solid #276b61;border-radius:5px;color:var(--green);background:#10231f;font-size:11px;letter-spacing:.08em}
-nav{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0 30px}
-nav a,.action{display:inline-block;text-decoration:none;border:1px solid #31506e;border-radius:6px;background:#111b2d;color:#e9f8ff;padding:9px 13px;font:inherit;font-size:12px}
-nav a:hover,.action:hover{border-color:var(--cyan);text-decoration:none}
-.section-head{display:flex;justify-content:space-between;gap:14px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:22px 0 26px}
+button,.tab{border:1px solid #31506e;border-radius:6px;background:#111b2d;color:#e9f8ff;padding:10px 13px;font:inherit;font-size:12px;cursor:pointer;text-decoration:none}
+button:hover,.tab:hover,button.active{border-color:var(--cyan);box-shadow:0 0 12px #31eaff30}
+input{min-width:min(100%,280px);padding:10px 13px;border:1px solid #31506e;border-radius:6px;background:#090d19;color:#e9f8ff;font:inherit}
+.section-head{display:flex;justify-content:space-between;gap:14px;align-items:end;flex-wrap:wrap;margin:26px 0 14px}
 h2{font-size:21px;margin:0;color:#f3edff}
 .section-note{color:var(--muted);font-size:12px}
-.asset{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(145deg,#111323,#090914);box-shadow:0 18px 60px #0008}
-.asset-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap;padding:18px 20px;border-bottom:1px solid var(--line)}
-.asset-top h3{font-size:23px;margin:0 0 5px}
-.meta{color:var(--muted);font-size:12px}
-.pill{border:1px solid #6d286b;color:#ff9be7;border-radius:4px;padding:5px 8px;font-size:11px;white-space:nowrap}
-.preview{background:#080711;padding:12px}
-iframe{display:block;width:100%;height:690px;border:1px solid #28324d;border-radius:8px;background:#070610}
-.asset-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
-.info{background:#0d0e1b;padding:16px 18px}
-.info h4{font-size:11px;color:var(--cyan);letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
-.info p{margin:0;color:#c7c2d8;font-size:13px}
-.asset-actions{display:flex;gap:9px;flex-wrap:wrap;padding:16px 18px;border-top:1px solid var(--line)}
-.action.primary{border-color:#a22b91;background:#28102d;color:#ffd8f5}
-.archive{margin-top:30px;border:1px solid var(--line);border-radius:10px;background:#0d0e1b;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:linear-gradient(145deg,#111323,#090914);min-width:0}
+.card.featured{grid-column:span 2;border-color:#8a2c83;box-shadow:0 0 24px #ff36ca12}
+.card-head{padding:14px 16px;border-bottom:1px solid #27304a;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.card h3{font-size:16px;margin:0 0 4px}
+.meta{font-size:11px;color:var(--muted)}
+.pill{border:1px solid #6d286b;color:#ff9be7;border-radius:4px;padding:4px 7px;font-size:10px;white-space:nowrap}
+.pill.pending{border-color:#76572b;color:var(--amber)}
+.preview{min-height:180px;background:radial-gradient(ellipse at center,#15102a,#080711 72%);display:grid;place-items:center;padding:12px}
+.preview iframe{width:100%;height:330px;border:0;border-radius:6px;background:#070610}
+.placeholder{width:100%;min-height:160px;display:grid;place-items:center;text-align:center;border:1px dashed #35405e;border-radius:6px;color:#9c97b2;padding:18px}
+.placeholder strong{display:block;color:#d8d2ec;font-size:13px;margin-bottom:6px}
+.glyph{font-size:34px;color:#52627e;letter-spacing:.15em;margin-bottom:8px}
+.card-body{padding:13px 16px}
+.card-body p{margin:0;color:#c3bed3;font-size:12px}
+.card-foot{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 15px}
+a.action{display:inline-block;text-decoration:none;border:1px solid #31506e;border-radius:5px;background:#111b2d;color:#e9f8ff;padding:8px 10px;font-size:11px}
+a.action:hover{border-color:var(--cyan)}
+.group-title{display:flex;align-items:center;gap:10px;margin:34px 0 13px}
+.group-title h2{font-size:19px}
+.count{color:var(--muted);font-size:11px}
+.archive{margin-top:32px;border:1px solid var(--line);border-radius:10px;background:#0d0e1b;padding:18px}
 .archive h2{font-size:17px;margin-bottom:8px}
-.archive p{color:#b7b2ca;font-size:13px;margin:6px 0}
+.archive p{color:#b7b2ca;font-size:12px;margin:6px 0}
+.hidden{display:none!important}
 footer{margin:22px 2px;color:#817c96;font-size:11px}
-a{color:var(--cyan)}
-@media(max-width:760px){.asset-info{grid-template-columns:1fr}iframe{height:610px}}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card.featured{grid-column:span 2}}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.card.featured{grid-column:span 1}.preview iframe{height:280px}}
 </style>
 </head>
 <body><main>
 <header>
 <div class="kicker">Vapor Lane · Developer Asset Library</div>
 <h1>THE ROAD ATLAS</h1>
-<p class="intro">A visual catalogue of roadside props, environment assets, design references and renderer notes. The active gallery stays focused on current working assets; experiments and review tools stay out of the way.</p>
-<div class="status">● ACTIVE GALLERY · 01 ASSET ENTRY</div>
+<p class="intro">A browsable catalogue of roadside props, environment assets, design references and renderer notes. The active library separates approved concepts from assets still awaiting visual capture — no invented screenshots, no confusing review desks with the gallery.</p>
+<div class="status">● ROAD ATLAS · EXPANDED CATALOGUE / 14 PROP FAMILIES</div>
 </header>
-<nav aria-label="Road Atlas navigation">
-<a href="#active-assets">ACTIVE ASSETS</a>
-<a href="#archive">ARCHIVE & HISTORY</a>
-<a href="ROAD-ATLAS-WORKFLOW.md">PROP WORKFLOW GUIDE</a>
-</nav>
+<div class="toolbar">
+<button class="active" data-filter="all">ALL ASSETS</button>
+<button data-filter="vapor">VAPOR LANE</button>
+<button data-filter="haunted">HAUNTED HIGHWAY</button>
+<button data-filter="approved">APPROVED CONCEPTS</button>
+<input id="search" type="search" placeholder="Search props, renderers, variants…">
+</div>
+
 <section id="active-assets">
-<div class="section-head"><h2>ACTIVE ASSET LIBRARY</h2><span class="section-note">VAPOR LANE / CURRENT WORKING SET</span></div>
-<article class="asset">
-<div class="asset-top">
-<div><h3>01 / NEON REX — GHOSTWILD V6</h3><div class="meta">Environment: Vapor Lane · Category: Dinosaur · Renderer reference: <strong>decoDino</strong> · Native design space: <strong>400 × 214 px</strong></div></div>
-<span class="pill">GALLERY APPROVED · GAME INTEGRATION PENDING</span>
-</div>
-<div class="preview">
-<iframe src="https://calimachos.github.io/Vapor-Lane/neon-rex-ghostwild-v6.html" title="Neon Rex Ghostwild V6 transparent canvas preview" loading="eager"></iframe>
-<div class="asset-actions"><a class="action primary" href="https://calimachos.github.io/Vapor-Lane/neon-rex-ghostwild-v6.html" target="_blank" rel="noopener">OPEN NEON REX PREVIEW ↗</a><a class="action" href="https://github.com/calimachos/Vapor-Lane/blob/road-atlas-experiment/neon-rex-ghostwild-v6.html" target="_blank" rel="noopener">VIEW SOURCE ON GITHUB ↗</a></div>
-</div>
-<div class="asset-info">
-<div class="info"><h4>Visual identity</h4><p>Mischievous but intimidating, retaining the original's goofy charm. Hot-pink neon contour, dark body, cyan dorsal plates and a hollow amber eye.</p></div>
-<div class="info"><h4>Silhouette & readability</h4><p>Keep the compact side profile recognizable. The jaw belongs inside the snout; the forelimb should read as an attached arm with a claw; legs must remain distinct at gameplay scale.</p></div>
-<div class="info"><h4>Implementation reference</h4><p>Procedural canvas artwork, native 400 × 214 design space. The isolated concept page provides the transparent PNG export. The live game renderer has not been replaced.</p></div>
-</div>
-<div class="asset-actions">
-<a class="action primary" href="../neon-rex-ghostwild-v6.html">OPEN FULL-SIZE DESIGN & PNG EXPORT</a>
-<a class="action" href="ROAD-ATLAS-WORKFLOW.md">VIEW PROP WORKFLOW</a>
-</div>
+<div class="section-head"><h2>ACTIVE ASSET LIBRARY</h2><span class="section-note">CURRENT WORKING SET · SOURCE-BACKED CATALOGUE</span></div>
+<div class="group-title"><h2>01 / VAPOR LANE</h2><span class="count">7 PROP FAMILIES</span></div>
+<div class="grid" id="asset-grid">
+<article class="card featured" data-zone="vapor" data-status="approved" data-search="neon rex ghostwild dinosaur decoDino approved">
+<div class="card-head"><div><h3>01 / NEON REX — GHOSTWILD V6</h3><div class="meta">Dinosaur · Renderer: decoDino · Design space: 400 × 214 px</div></div><span class="pill">GALLERY APPROVED</span></div>
+<div class="preview"><iframe src="https://calimachos.github.io/Vapor-Lane/neon-rex-ghostwild-v6.html" title="Neon Rex Ghostwild V6 preview" loading="lazy"></iframe></div>
+<div class="card-body"><p>Current approved gallery direction: mischievous but intimidating, hot-pink neon contour, dark body, cyan dorsal plates and hollow amber eye. Game integration remains pending and the production renderer is untouched.</p></div>
+<div class="card-foot"><a class="action" href="https://calimachos.github.io/Vapor-Lane/neon-rex-ghostwild-v6.html" target="_blank" rel="noopener">OPEN PREVIEW ↗</a><a class="action" href="https://github.com/calimachos/Vapor-Lane/blob/road-atlas-experiment/neon-rex-ghostwild-v6.html" target="_blank" rel="noopener">SOURCE ↗</a></div>
 </article>
+<article class="card" data-zone="vapor" data-status="pending" data-search="02 / radio mast mast decomast lattice x-bracing, two platforms, dishes, whip antenna and aviation lights."><div class="card-head"><div><h3>02 / RADIO MAST</h3><div class="meta">Mast · Renderer: decoMast</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">◇ ◈ ◇</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Lattice X-bracing, two platforms, dishes, whip antenna and aviation lights.</div></div></div><div class="card-body"><p>Catalogue record confirmed from the game source. Add a real in-game capture before treating this as a visual reference.</p></div></article><article class="card" data-zone="vapor" data-status="pending" data-search="03 / billboard billboard decobillboard renderer selects led or spotlight billboard variants."><div class="card-head"><div><h3>03 / BILLBOARD</h3><div class="meta">Billboard · Renderer: decoBillboard</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">◇ ◈ ◇</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Renderer selects LED or spotlight billboard variants.</div></div></div><div class="card-body"><p>Catalogue record confirmed from the game source. Add a real in-game capture before treating this as a visual reference.</p></div></article><article class="card" data-zone="vapor" data-status="pending" data-search="04 / roadside kiosk kiosk decokiosk renderer selects diner or fuel-stop variants."><div class="card-head"><div><h3>04 / ROADSIDE KIOSK</h3><div class="meta">Kiosk · Renderer: decoKiosk</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">◇ ◈ ◇</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Renderer selects diner or fuel-stop variants.</div></div></div><div class="card-body"><p>Catalogue record confirmed from the game source. Add a real in-game capture before treating this as a visual reference.</p></div></article><article class="card" data-zone="vapor" data-status="pending" data-search="05 / tower building building decobuilding renderer selects stepped or glass-tower variants."><div class="card-head"><div><h3>05 / TOWER BUILDING</h3><div class="meta">Building · Renderer: decoBuilding</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">◇ ◈ ◇</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Renderer selects stepped or glass-tower variants.</div></div></div><div class="card-body"><p>Catalogue record confirmed from the game source. Add a real in-game capture before treating this as a visual reference.</p></div></article><article class="card" data-zone="vapor" data-status="pending" data-search="06 / roadside obelisk obelisk decoobelisk standalone roadside landmark family."><div class="card-head"><div><h3>06 / ROADSIDE OBELISK</h3><div class="meta">Obelisk · Renderer: decoObelisk</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">◇ ◈ ◇</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Standalone roadside landmark family.</div></div></div><div class="card-body"><p>Catalogue record confirmed from the game source. Add a real in-game capture before treating this as a visual reference.</p></div></article><article class="card" data-zone="vapor" data-status="pending" data-search="07 / alien figure alien decoalien roadside alien character family."><div class="card-head"><div><h3>07 / ALIEN FIGURE</h3><div class="meta">Alien · Renderer: decoAlien</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">◇ ◈ ◇</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Roadside alien character family.</div></div></div><div class="card-body"><p>Catalogue record confirmed from the game source. Add a real in-game capture before treating this as a visual reference.</p></div></article>
+</div>
+
+<div class="group-title"><h2>02 / HAUNTED HIGHWAY</h2><span class="count">7 PROP FAMILIES · 14 SOURCE VARIANTS</span></div>
+<div class="grid">
+<article class="card" data-zone="haunted" data-status="pending" data-search="01 / lantern tree + scarecrow mast hwmasta / hwmastb lantern tree · scarecrow"><div class="card-head"><div><h3>01 / LANTERN TREE + SCARECROW</h3><div class="meta">Mast · hwMastA / hwMastB</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">✦ ☾ ✦</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Lantern Tree · Scarecrow</div></div></div><div class="card-body"><p>Variant names and renderer identifiers are recorded from the game source. Real visual captures are still required.</p></div></article><article class="card" data-zone="haunted" data-status="pending" data-search="02 / jack-o'-lantern stack + haunted billboard billboard hwbillboarda117 / hwbillboardb117 jack-o'-lantern stack with green monster peeking · haunted billboard with mad skull"><div class="card-head"><div><h3>02 / JACK-O'-LANTERN STACK + HAUNTED BILLBOARD</h3><div class="meta">Billboard · hwBillboardA117 / hwBillboardB117</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">✦ ☾ ✦</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Jack-o'-Lantern Stack with green monster peeking · Haunted Billboard with Mad Skull</div></div></div><div class="card-body"><p>Variant names and renderer identifiers are recorded from the game source. Real visual captures are still required.</p></div></article><article class="card" data-zone="haunted" data-status="pending" data-search="03 / witch's cauldron + haunted gas station kiosk hwkioska / hwkioskb witch's cauldron stand · haunted gas station"><div class="card-head"><div><h3>03 / WITCH'S CAULDRON + HAUNTED GAS STATION</h3><div class="meta">Kiosk · hwKioskA / hwKioskB</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">✦ ☾ ✦</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Witch's Cauldron Stand · Haunted Gas Station</div></div></div><div class="card-body"><p>Variant names and renderer identifiers are recorded from the game source. Real visual captures are still required.</p></div></article><article class="card" data-zone="haunted" data-status="pending" data-search="04 / leaning chapel + mansion tower building hwtowera / hwtowerb leaning chapel · mansion tower"><div class="card-head"><div><h3>04 / LEANING CHAPEL + MANSION TOWER</h3><div class="meta">Building · hwTowerA / hwTowerB</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">✦ ☾ ✦</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Leaning Chapel · Mansion Tower</div></div></div><div class="card-body"><p>Variant names and renderer identifiers are recorded from the game source. Real visual captures are still required.</p></div></article><article class="card" data-zone="haunted" data-status="pending" data-search="05 / skeleton rex + ghost rex dinosaur hwdinoa / hwdinob skeleton rex · ghost rex"><div class="card-head"><div><h3>05 / SKELETON REX + GHOST REX</h3><div class="meta">Dinosaur · hwDinoA / hwDinoB</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">✦ ☾ ✦</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Skeleton Rex · Ghost Rex</div></div></div><div class="card-body"><p>Variant names and renderer identifiers are recorded from the game source. Real visual captures are still required.</p></div></article><article class="card" data-zone="haunted" data-status="pending" data-search="06 / graveyard + rising hand obelisk hwobeliska / hwobeliskb graveyard · rising hand"><div class="card-head"><div><h3>06 / GRAVEYARD + RISING HAND</h3><div class="meta">Obelisk · hwObeliskA / hwObeliskB</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">✦ ☾ ✦</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Graveyard · Rising Hand</div></div></div><div class="card-body"><p>Variant names and renderer identifiers are recorded from the game source. Real visual captures are still required.</p></div></article><article class="card" data-zone="haunted" data-status="pending" data-search="07 / ghost hitchhiker + skeleton hitchhiker alien hwaliena / hwalienb ghost hitchhiker · skeleton hitchhiker"><div class="card-head"><div><h3>07 / GHOST HITCHHIKER + SKELETON HITCHHIKER</h3><div class="meta">Alien · hwAlienA / hwAlienB</div></div><span class="pill pending">CAPTURE PENDING</span></div><div class="preview"><div class="placeholder"><div><div class="glyph">✦ ☾ ✦</div><strong>VISUAL CAPTURE NOT YET ADDED</strong>Ghost Hitchhiker · Skeleton Hitchhiker</div></div></div><div class="card-body"><p>Variant names and renderer identifiers are recorded from the game source. Real visual captures are still required.</p></div></article>
+</div>
 </section>
+
 <section class="archive" id="archive">
 <h2>ARCHIVE / ITERATION HISTORY</h2>
-<p>The active gallery shows only the current V6 direction. Earlier concept work is intentionally not presented as competing active assets. Existing commits and experiment branches remain the historical record; no prior repository files or branches have been deleted in this cleanup.</p>
-<p>V1 silhouette comparison remains available inside the V6 design page. Older iterations should only be moved into a dedicated archive once their exact repository paths have been verified.</p>
+<p>Neon Rex V1–V5 are superseded design iterations; V6 is the active gallery-approved concept. Earlier files and commits are retained as history. No files, branches or production assets are deleted by this gallery update.</p>
+<p>Gallery approval is not game integration approval. The live game renderer remains unchanged until a separate review and explicit approval.</p>
 </section>
-<footer>THE ROAD ATLAS · Developer-facing catalogue · Isolated concept work does not modify the production game renderer.</footer>
-</main></body></html>
+<footer>THE ROAD ATLAS · Developer-facing catalogue · Source-backed records · Visual capture status shown honestly.</footer>
+</main>
+<script>
+const buttons=[...document.querySelectorAll("button[data-filter]")];
+const cards=[...document.querySelectorAll(".card")];
+const search=document.getElementById("search");
+let filter="all";
+function apply(){
+ const q=search.value.trim().toLowerCase();
+ cards.forEach(card=>{
+  const zone=card.dataset.zone||"vapor";
+  const status=card.dataset.status||"pending";
+  const matchFilter=filter==="all"||(filter==="vapor"&&zone==="vapor")||(filter==="haunted"&&zone==="haunted")||(filter==="approved"&&status==="approved");
+  const matchText=!q||(card.dataset.search||"").includes(q)||card.innerText.toLowerCase().includes(q);
+  card.classList.toggle("hidden",!(matchFilter&&matchText));
+ });
+}
+buttons.forEach(button=>button.addEventListener("click",()=>{
+ filter=button.dataset.filter;
+ buttons.forEach(b=>b.classList.toggle("active",b===button));
+ apply();
+}));
+search.addEventListener("input",apply);
+</script>
+</body></html>
