@@ -26,6 +26,17 @@ Vapor Lane is a neon arcade racer that runs in the browser (PC, laptop, phone). 
 - Visible text needs English and Spanish.
 - Don't touch `sw.js`, the manifest or the icons unless asked. `sw.js` is network-first for the page, so a new `index.html` needs NO cache bump. If `sw.js` itself ever changes, keep its "only delete our own caches" rule (`OWN_PREFIXES`): other games share the same GitHub Pages address.
 
+## Road Atlas-specific rules
+- The Road Atlas is a persistent, multi-prop gallery and source-of-truth catalogue, not a single-prop review page. Its current page is `road-atlas/index.html`; its workflow guide is `road-atlas/ROAD-ATLAS-WORKFLOW.md`.
+- **Non-regression rule:** whenever adding or updating one approved/working prop, preserve every other existing catalogue entry, its metadata, links, visual preview, and status. Never replace the gallery with a one-prop page or rebuild it from only the asset currently being edited.
+- Before changing the gallery, fetch and inspect the current `road-atlas/index.html` on the target branch. Make a minimal, additive edit to the existing page. Do not recreate the page from memory, an earlier local copy, or a partial snippet.
+- Maintain all existing asset families across Vapor Lane and Haunted Highway, including entries not yet worked on. A new prop is an addition; an approved revision updates only that prop's active entry.
+- Keep one latest approved/working visual per prop in the active gallery. Move superseded iterations to the clearly labeled archive/history area without deleting their source files or Git history.
+- Never replace an existing real visual preview with a "capture pending" placeholder. If a preview is unavailable or broken, preserve its entry and metadata, flag the preview issue, and investigate the source/path. Placeholders are acceptable only for assets that genuinely have no visual reference yet.
+- Distinguish three states in the gallery: catalogue/source record exists; visual reference/capture exists; concept is approved for gallery or approved for game integration. These are not interchangeable.
+- After every gallery change, compare the resulting page against the previous version and verify that no unrelated cards, previews, filters, links, archive entries, or documentation disappeared.
+- Keep the Road Atlas isolated from the production game renderer. Do not modify root `index.html`, `BUILD_NO`, or game assets as part of gallery work unless Carlos explicitly approves game integration.
+
 ## Before you say it's done
 - Pull the inline script out of `index.html` and run `node --check` on it.
 - If a browser (Playwright or Chromium) is available, load the page and confirm there are no console errors on desktop and phone sizes. If not, say so.
