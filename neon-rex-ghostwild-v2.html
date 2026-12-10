@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vapor Lane — Neon Rex Ghostwild V2</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#070610;color:#e9e5ff;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+main{max-width:1080px;margin:auto}h1{margin:0 0 8px;color:#31eaff;font-size:clamp(22px,4vw,34px);letter-spacing:.04em}
+p{color:#b7b2ca}.bar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+button{padding:10px 14px;border:1px solid #31506e;border-radius:7px;background:#111b2d;color:#e9f8ff;font:inherit;cursor:pointer}
+button.active{border-color:#ff36c9;background:#29102d;box-shadow:0 0 14px #ff36c955}
+button:hover{border-color:#36eaff}button:active{transform:translateY(1px)}
+.stage{overflow:hidden;border:1px solid #33415f;border-radius:12px;background-color:#0c0b1a;background-image:linear-gradient(45deg,#19182b 25%,transparent 25%),linear-gradient(-45deg,#19182b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#19182b 75%),linear-gradient(-45deg,transparent 75%,#19182b 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
+canvas{display:block;width:100%;height:auto}.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:#aaa5be;font-size:13px}
+.note{margin-top:20px;padding:10px 14px;border-left:3px solid #28dff2;background:#101321;color:#c8c5d8}
+</style>
+</head>
+<body><main>
+<h1>ROAD ATLAS / NEON REX — GHOSTWILD V2</h1>
+<p>Procedural Canvas revision · separate test page · original V1 and game renderer remain untouched.</p>
+<div class="bar">
+<button id="v1">GHOSTWILD V1 SHAPE</button>
+<button id="v2" class="active">GHOSTWILD V2</button>
+<button id="download">DOWNLOAD PNG</button>
+</div>
+<div class="stage"><canvas id="view" width="1000" height="560"></canvas></div>
+<div class="meta"><span>Canvas vector drawing · transparent character</span><span>Reference design space: 400 × 214</span><span id="mode">Mode: Ghostwild V2</span></div>
+<div class="note"><b>V2 intent:</b> softer skull and muzzle, hollow amber eye, compact jaw with separated teeth, connected little forearms with three claws, and more readable two-part dinosaur legs. Pink outline and cyan back-spines remain the signature.</div>
+</main>
+<script>
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+let mode='v2';
+const P={
+ v1:new Path2D('M6 176 L50 160 L100 132 L150 104 L196 88 L242 82 L272 84 L296 70 L316 46 L340 34 L376 34 L398 42 L404 54 L398 62 L384 66 L376 72 L352 74 L344 80 L330 84 L318 96 L304 112 L292 128 L302 138 L314 150 L300 150 L286 144 L280 156 L262 172 L240 178 L226 188 L196 190 L168 176 L128 168 L70 178 Z'),
+ body:new Path2D('M7 176 Q28 168 52 157 L105 128 Q151 101 196 87 Q226 77 252 81 Q272 83 286 77 Q299 71 307 58 Q316 43 333 34 Q348 27 368 31 Q386 33 397 44 Q404 52 401 59 Q399 65 387 68 L371 72 Q363 77 350 78 Q340 80 334 91 L319 111 Q312 121 306 132 Q300 144 288 155 Q273 170 252 176 L226 181 Q209 184 194 181 L168 171 Q146 164 126 167 L75 179 Q38 181 7 176 Z'),
+ ridge:new Path2D('M154 103 L163 91 L173 97 L181 83 L191 91 L201 77 L211 85 L220 72 L231 81 L242 70 L252 79 L262 73 L271 81 L282 77'),
+ rearLeg:new Path2D('M184 174 Q201 171 214 178 L219 195 Q218 205 207 213 L202 224 L222 234 L218 240 L171 239 L169 231 Q175 224 184 220 L180 202 L174 185 Z'),
+ frontLeg:new Path2D('M215 174 Q235 169 249 177 L253 197 Q251 207 240 216 L237 227 L260 236 L258 242 L211 241 L207 234 Q214 225 222 220 L220 202 L210 186 Z')
+};
+function stroke(path,color='#ff35c8',width=3.8,blur=12){
+ ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';ctx.shadowColor=color;ctx.shadowBlur=blur;ctx.stroke(path);ctx.restore();
+}
+function fillBody(path){
+ const g=ctx.createLinearGradient(0,26,0,245);g.addColorStop(0,'#291044');g.addColorStop(.5,'#19082f');g.addColorStop(1,'#0b0618');
+ ctx.fillStyle=g;ctx.fill(path);stroke(path);
+}
+function drawLeg(path,offsetX=0,offsetY=0,far=false){
+ ctx.save();ctx.translate(offsetX,offsetY);
+ ctx.fillStyle=far?'#10071f':'#19082f';ctx.fill(path);
+ stroke(path,far?'#bd27b5':'#ff36ca',far?2.7:3.4,far?7:10);
+ // toe separations and three small hooked toes
+ ctx.strokeStyle='#ff79df';ctx.lineWidth=2.1;ctx.lineCap='round';
+ const y=far?238:240;
+ ctx.beginPath();ctx.moveTo(215,y-5);ctx.lineTo(207,y+1);ctx.moveTo(231,y-4);ctx.lineTo(228,y+2);ctx.moveTo(245,y-4);ctx.lineTo(248,y+1);ctx.stroke();
+ ctx.restore();
+}
+function drawArm(){
+ ctx.save();
+ // shoulder visibly joins the chest; forearm angles forward and down
+ const arm=new Path2D('M300 116 Q307 108 316 111 L322 120 L317 129 L329 136 L326 142 L313 137 L306 131 L299 137 L294 132 L300 124 L295 121 Z');
+ ctx.fillStyle='#19082f';ctx.fill(arm);stroke(arm,'#ff36ca',3,9);
+ // three separate tapered claws
+ ctx.fillStyle='#ffd7f6';ctx.strokeStyle='#ff8be5';ctx.lineWidth=1.3;
+ for(let i=0;i<3;i++){
+   const x=319+i*3.2,y=136+i*1.1;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+5,y+2,x+5,y+7);ctx.quadraticCurveTo(x+1,y+5,x,y);ctx.closePath();ctx.fill();ctx.stroke();
+ }
+ ctx.restore();
+}
+function drawJaw(){
+ // short lower jaw sits beneath the muzzle; small gap keeps the mouth readable
+ const jaw=new Path2D('M350 75 Q364 79 381 72 Q390 70 395 74 Q389 85 376 88 Q360 90 349 82 Z');
+ ctx.fillStyle='#10051f';ctx.fill(jaw);stroke(jaw,'#ff48cf',2.5,7);
+ ctx.fillStyle='#e9faff';
+ for(let i=0;i<4;i++){
+   const x=357+i*7.2;
+   ctx.beginPath();ctx.moveTo(x,77);ctx.lineTo(x+3.2,83+(i%2));ctx.lineTo(x+6,77);ctx.closePath();ctx.fill();
+ }
+ // tiny mouth-corner crease
+ ctx.strokeStyle='#ff9be9';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(383,89);ctx.quadraticCurveTo(390,88,394,83);ctx.stroke();
+}
+function drawEye(){
+ // Hollow, irregular amber ring: no friendly black pupil.
+ ctx.save();ctx.translate(367,48);
+ const eye=new Path2D('M-9 -1 Q-6 -11 3 -10 Q13 -9 14 0 Q14 9 4 11 Q-6 11 -9 3 Z');
+ ctx.shadowColor='#ffc83e';ctx.shadowBlur=16;ctx.fillStyle='#ffc83e';ctx.fill(eye);
+ ctx.shadowBlur=0;ctx.fillStyle='#26102d';ctx.beginPath();ctx.ellipse(3,0,3.4,5.6,-.12,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#ffe58a';ctx.lineWidth=1.6;ctx.stroke(eye);
+ // small uneven glint, not a round cartoon highlight
+ ctx.fillStyle='#fff1b0';ctx.fillRect(-3,-4,2,2);
+ ctx.restore();
+}
+function drawV2(){
+ // Ground shadow is intentionally faint so it doesn't merge with the transparent sprite.
+ ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(205,242,190,7,0,0,Math.PI*2);ctx.fill();
+ drawLeg(P.rearLeg,0,0,true);
+ fillBody(P.body);
+ // Individual dorsal plates vary in height and spacing, avoiding a regular sawtooth.
+ const spikes=[
+  [158,101,164,91,170,98],[171,96,179,82,186,92],[188,91,196,77,203,86],
+  [205,85,214,72,221,82],[223,81,232,70,239,80],[241,79,250,72,257,81],
+  [259,81,267,75,274,82]
+ ];
+ for(const a of spikes){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(a[2],a[3]);ctx.lineTo(a[4],a[5]);stroke(ctxPath(),'#31eaff',3.6,10);}
+ function ctxPath(){const p=new Path2D();p.moveTo(a[0],a[1]);p.lineTo(a[2],a[3]);p.lineTo(a[4],a[5]);return p;}
+ // Small shoulder/neck highlight helps separate head from torso without adding clutter.
+ ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#8d3dce';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(292,91);ctx.quadraticCurveTo(307,81,319,86);ctx.stroke();ctx.restore();
+ drawArm();drawJaw();drawEye();
+ drawLeg(P.frontLeg,0,0,false);
+}
+function drawV1(){
+ ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(205,242,190,7,0,0,Math.PI*2);ctx.fill();
+ fillBody(P.v1);stroke(P.ridge,'#31eaff',4,11);
+ drawEye();drawJaw();drawLeg(P.frontLeg,0,0,false);
+}
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.save();ctx.translate(235,150);ctx.scale(1.3,1.3);
+ if(mode==='v2')drawV2();else drawV1();
+ ctx.restore();
+ document.getElementById('mode').textContent='Mode: '+(mode==='v2'?'Ghostwild V2':'Ghostwild V1 shape');
+ document.getElementById('v1').classList.toggle('active',mode==='v1');
+ document.getElementById('v2').classList.toggle('active',mode==='v2');
+}
+document.getElementById('v1').onclick=()=>{mode='v1';draw()};
+document.getElementById('v2').onclick=()=>{mode='v2';draw()};
+document.getElementById('download').onclick=()=>{const a=document.createElement('a');a.download='neon-rex-ghostwild-v2.png';a.href=canvas.toDataURL('image/png');a.click()};
+draw();
+</script></body></html>
