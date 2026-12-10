@@ -73,3 +73,22 @@ At the start of a future prop session:
 - Ask only for missing essential information; do not make the user repeat details already documented.
 - Keep the original game asset unchanged until the user explicitly approves integration.
 - End with one clear next action for the user, not an unnecessary new tool or review form.
+
+
+## Gallery preservation / non-regression rules (mandatory)
+The Road Atlas is a persistent multi-prop gallery. It must never collapse into a page dedicated only to the newest prop.
+
+Before every gallery edit:
+1. Fetch the latest `road-atlas/index.html` from the target branch and inspect the complete current gallery structure.
+2. Preserve every existing prop family, card, description, renderer reference, variant, preview, link, filter, status, and archive note unless the user explicitly requests a change to that specific item.
+3. Make an additive or narrowly scoped edit to the current page. Never rebuild the gallery from a one-prop review desk, a stale local copy, or memory.
+4. Keep all props that have not yet been worked on in the active catalogue. They remain part of the working set even if their visuals are pending.
+5. When a new design is approved, update only that prop's active card with its newest approved visual and metadata. Do not remove or replace the other props.
+6. Preserve earlier iterations in the archive/history area and in Git history. Do not delete source files or branches as routine cleanup.
+7. Never turn an existing visual reference into a generic placeholder. If a visual is missing or broken, preserve the card and report the issue rather than silently removing the reference.
+8. Keep the states distinct: source/catalogue record exists; visual reference exists; concept approved for gallery; approved for game integration. One does not imply another.
+9. After editing, compare the new gallery with the prior committed version and check that all unrelated cards, preview links, filters, navigation, and archive content remain.
+10. Commit the gallery and workflow-document changes on the experiment branch, then verify the Pages deployment before claiming the live site changed.
+
+### Asset card data to preserve
+For each prop family, retain its name, environment/zone, category, renderer identifier, known variants, native dimensions when verified, current preview/source links, design notes, and separate catalogue/visual/approval statuses. Do not invent a visual capture: use a clearly labeled pending state only when no genuine visual reference is available.
