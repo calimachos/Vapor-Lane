@@ -4,131 +4,81 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#070610">
-<title>Vapor Lane — Road Atlas</title>
+<title>Vapor Lane — The Road Atlas</title>
 <style>
-:root{color-scheme:dark;--bg:#070610;--panel:#101321;--line:#33415f;--cyan:#31eaff;--pink:#ff36ca;--muted:#aaa5be}
+:root{color-scheme:dark;--bg:#070610;--panel:#101321;--line:#33415f;--cyan:#31eaff;--pink:#ff36ca;--muted:#aaa5be;--green:#9df5cf}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1a0c31 0%,#090713 48%,#05040a 100%);color:#e9e5ff;font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;padding:clamp(16px,3vw,36px)}
-main{max-width:1180px;margin:auto}
-header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:24px}
-.kicker{color:var(--pink);letter-spacing:.16em;font-size:12px;text-transform:uppercase}
-h1{color:var(--cyan);font-size:clamp(28px,5vw,48px);line-height:1.1;margin:8px 0}
-.sub{color:#b7b2ca;max-width:760px;margin:0}
-.online{display:inline-flex;margin-top:16px;padding:6px 10px;border:1px solid #276b61;border-radius:5px;color:#9df5cf;background:#10231f;font-size:12px}
-h2{font-size:20px;margin:0 0 14px;color:#f3edff}
-.asset,.desk{border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#111323,#090914);overflow:hidden;box-shadow:0 18px 60px #0008;margin-bottom:22px}
-.asset-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:18px 20px;border-bottom:1px solid var(--line)}
-.asset-head h2{margin:0 0 5px;font-size:23px}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1a0c31 0%,#090713 48%,#05040a 100%);color:#e9e5ff;font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+main{max-width:1240px;margin:auto;padding:clamp(16px,3vw,36px)}
+header{padding:12px 0 24px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.kicker{font-size:12px;color:var(--pink);letter-spacing:.18em;text-transform:uppercase}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.08;color:var(--cyan);margin:8px 0}
+.intro{max-width:760px;color:#b7b2ca;margin:0}
+.status{display:inline-flex;gap:8px;align-items:center;margin-top:16px;padding:6px 10px;border:1px solid #276b61;border-radius:5px;color:var(--green);background:#10231f;font-size:11px;letter-spacing:.08em}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0 30px}
+nav a,.action{display:inline-block;text-decoration:none;border:1px solid #31506e;border-radius:6px;background:#111b2d;color:#e9f8ff;padding:9px 13px;font:inherit;font-size:12px}
+nav a:hover,.action:hover{border-color:var(--cyan);text-decoration:none}
+.section-head{display:flex;justify-content:space-between;gap:14px;align-items:end;flex-wrap:wrap;margin-bottom:14px}
+h2{font-size:21px;margin:0;color:#f3edff}
+.section-note{color:var(--muted);font-size:12px}
+.asset{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(145deg,#111323,#090914);box-shadow:0 18px 60px #0008}
+.asset-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap;padding:18px 20px;border-bottom:1px solid var(--line)}
+.asset-top h3{font-size:23px;margin:0 0 5px}
 .meta{color:var(--muted);font-size:12px}
-.tag{border:1px solid #6d286b;color:#ff9be7;border-radius:4px;padding:5px 8px;font-size:11px;white-space:nowrap}
-.preview{padding:12px;background:#090812}
-iframe{display:block;width:100%;height:690px;border:0;border-radius:8px;background:#070610}
-.details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
-.detail{background:#0d0e1b;padding:16px 18px;min-width:0}
-.detail h3,.desk h3{font-size:12px;color:var(--cyan);letter-spacing:.1em;text-transform:uppercase;margin:0 0 8px}
-.detail p{margin:0;color:#c7c2d8;font-size:13px}
-.desk{padding:20px}
-.desk-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
-.desk-head h2{margin:0 0 4px}
-.desk-head p{margin:0;color:var(--muted);font-size:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-label{display:block;color:#c9c4d9;font-size:12px;margin:0 0 6px}
-input,textarea,select{width:100%;border:1px solid #394360;border-radius:6px;background:#090b16;color:#f1edff;padding:11px;font:13px/1.5 inherit}
-textarea{min-height:145px;resize:vertical}
-select{font-family:inherit}
-.field{margin-bottom:14px}
-.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:4px}
-button{border:1px solid #31506e;border-radius:6px;background:#111b2d;color:#e9f8ff;padding:10px 13px;font:12px inherit;cursor:pointer}
-button:hover{border-color:var(--cyan);box-shadow:0 0 12px #31eaff22}
-button.primary{border-color:#a22b91;background:#28102d;color:#ffd8f5}
-button:active{transform:translateY(1px)}
-.hint{color:#8f8aa4;font-size:11px;margin:12px 0 0}
-#saveState{color:#9df5cf;font-size:11px;margin-left:auto;align-self:center}
-.footer{color:#817c96;font-size:12px;margin:18px 2px}
-a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
-@media(max-width:760px){.details,.grid{grid-template-columns:1fr}iframe{height:610px}.desk{padding:15px}}
+.pill{border:1px solid #6d286b;color:#ff9be7;border-radius:4px;padding:5px 8px;font-size:11px;white-space:nowrap}
+.preview{background:#080711;padding:12px}
+iframe{display:block;width:100%;height:690px;border:1px solid #28324d;border-radius:8px;background:#070610}
+.asset-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.info{background:#0d0e1b;padding:16px 18px}
+.info h4{font-size:11px;color:var(--cyan);letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+.info p{margin:0;color:#c7c2d8;font-size:13px}
+.asset-actions{display:flex;gap:9px;flex-wrap:wrap;padding:16px 18px;border-top:1px solid var(--line)}
+.action.primary{border-color:#a22b91;background:#28102d;color:#ffd8f5}
+.archive{margin-top:30px;border:1px solid var(--line);border-radius:10px;background:#0d0e1b;padding:18px}
+.archive h2{font-size:17px;margin-bottom:8px}
+.archive p{color:#b7b2ca;font-size:13px;margin:6px 0}
+footer{margin:22px 2px;color:#817c96;font-size:11px}
+a{color:var(--cyan)}
+@media(max-width:760px){.asset-info{grid-template-columns:1fr}iframe{height:610px}}
 </style>
 </head>
-<body>
-<main>
+<body><main>
 <header>
-<div class="kicker">Vapor Lane · Developer Asset Archive</div>
+<div class="kicker">Vapor Lane · Developer Asset Library</div>
 <h1>THE ROAD ATLAS</h1>
-<p class="sub">A working visual library for roadside props, environment assets and renderer references. Inspect the design, record feedback, and prepare a structured review brief for the next iteration.</p>
-<div class="online">● GALLERY ONLINE · REVIEW DESK ENABLED</div>
+<p class="intro">A visual catalogue of roadside props, environment assets, design references and renderer notes. The active gallery stays focused on current working assets; experiments and review tools stay out of the way.</p>
+<div class="status">● ACTIVE GALLERY · 01 ASSET ENTRY</div>
 </header>
-
-<section class="asset" aria-labelledby="neon-rex-title">
-<div class="asset-head">
-<div>
-<h2 id="neon-rex-title">NEON REX — GHOSTWILD V6</h2>
-<div class="meta">Vapor Lane · Dinosaur · Renderer: <strong>decoDino</strong> · Native design space: 400 × 214 px</div>
-</div>
-<span class="tag">CURRENT WORKING DIRECTION</span>
+<nav aria-label="Road Atlas navigation">
+<a href="#active-assets">ACTIVE ASSETS</a>
+<a href="#archive">ARCHIVE & HISTORY</a>
+<a href="ROAD-ATLAS-WORKFLOW.md">PROP WORKFLOW GUIDE</a>
+</nav>
+<section id="active-assets">
+<div class="section-head"><h2>ACTIVE ASSET LIBRARY</h2><span class="section-note">VAPOR LANE / CURRENT WORKING SET</span></div>
+<article class="asset">
+<div class="asset-top">
+<div><h3>01 / NEON REX — GHOSTWILD V6</h3><div class="meta">Environment: Vapor Lane · Category: Dinosaur · Renderer reference: <strong>decoDino</strong> · Native design space: <strong>400 × 214 px</strong></div></div>
+<span class="pill">GALLERY APPROVED · GAME INTEGRATION PENDING</span>
 </div>
 <div class="preview">
-<iframe src="../neon-rex-ghostwild-v6.html" title="Neon Rex Ghostwild V6 procedural canvas preview" loading="eager"></iframe>
+<iframe src="../neon-rex-ghostwild-v6.html" title="Neon Rex Ghostwild V6 transparent canvas preview" loading="eager"></iframe>
 </div>
-<div class="details">
-<div class="detail"><h3>Visual direction</h3><p>Compact side-profile silhouette, mischievous but intimidating. Keep the hollow amber eye, restrained jaw and teeth, cyan dorsal plates, and hot-pink neon outline.</p></div>
-<div class="detail"><h3>Readability priorities</h3><p>Preserve recognizable body proportions. Keep the mouth seated inside the snout, the forelimb visibly attached with a readable elbow and clawed hand, and the legs distinct at small scale.</p></div>
-<div class="detail"><h3>Process guardrails</h3><p>Use the native 400 × 214 canvas as the source of truth. Review enlarged and at gameplay-like size. Make focused changes, compare against the approved silhouette, and keep discarded experiments out of the working gallery.</p></div>
+<div class="asset-info">
+<div class="info"><h4>Visual identity</h4><p>Mischievous but intimidating, retaining the original's goofy charm. Hot-pink neon contour, dark body, cyan dorsal plates and a hollow amber eye.</p></div>
+<div class="info"><h4>Silhouette & readability</h4><p>Keep the compact side profile recognizable. The jaw belongs inside the snout; the forelimb should read as an attached arm with a claw; legs must remain distinct at gameplay scale.</p></div>
+<div class="info"><h4>Implementation reference</h4><p>Procedural canvas artwork, native 400 × 214 design space. The isolated concept page provides the transparent PNG export. The live game renderer has not been replaced.</p></div>
 </div>
+<div class="asset-actions">
+<a class="action primary" href="../neon-rex-ghostwild-v6.html">OPEN FULL-SIZE DESIGN & PNG EXPORT</a>
+<a class="action" href="ROAD-ATLAS-WORKFLOW.md">VIEW PROP WORKFLOW</a>
+</div>
+</article>
 </section>
-
-<section class="desk" aria-labelledby="review-desk-title">
-<div class="desk-head"><div><h2 id="review-desk-title">PROP REVIEW DESK</h2><p>Draft notes are saved in this browser. Export a brief to bring your feedback into a ChatGPT session.</p></div><span id="saveState">LOCAL NOTES READY</span></div>
-<div class="grid">
-<div>
-<div class="field"><label for="assetName">ASSET</label><input id="assetName" value="Neon Rex"></div>
-<div class="field"><label for="environment">ENVIRONMENT</label><input id="environment" value="Vapor Lane"></div>
-<div class="field"><label for="category">CATEGORY</label><input id="category" value="Dinosaur"></div>
-<div class="field"><label for="renderer">RENDERER REFERENCE</label><input id="renderer" value="decoDino"></div>
-<div class="field"><label for="dimensions">NATIVE DIMENSIONS</label><input id="dimensions" value="400 × 214 px"></div>
-<div class="field"><label for="status">STATUS</label><select id="status"><option>New</option><option>Under Review</option><option>Revision Needed</option><option>Approved</option><option>Archived</option></select></div>
-</div>
-<div>
-<div class="field"><label for="notes">YOUR DESIGN NOTES</label><textarea id="notes" placeholder="What feels right? What should change? Be as specific as you like."></textarea></div>
-<div class="field"><label for="tags">TAGS (comma separated)</label><input id="tags" placeholder="silhouette, polish, readability"></div>
-<div class="field"><label for="focus">REVIEW FOCUS</label><select id="focus"><option>Silhouette and readability</option><option>Shape language and personality</option><option>Color and lighting</option><option>Animation and motion</option><option>Technical implementation</option><option>Overall polish</option></select></div>
-</div>
-</div>
-<div class="actions">
-<button class="primary" id="copyBrief">COPY AI REVIEW BRIEF</button>
-<button id="downloadJson">EXPORT NOTES JSON</button>
-<button id="downloadMarkdown">EXPORT REVIEW .MD</button>
-<button id="resetNotes">RESET DRAFT NOTES</button>
-</div>
-<p class="hint">Nothing is sent automatically. Copy the brief and paste it into ChatGPT with a screenshot or source asset when you want a visual review. Notes stay in this browser unless you export them.</p>
+<section class="archive" id="archive">
+<h2>ARCHIVE / ITERATION HISTORY</h2>
+<p>The active gallery shows only the current V6 direction. Earlier concept work is intentionally not presented as competing active assets. Existing commits and experiment branches remain the historical record; no prior repository files or branches have been deleted in this cleanup.</p>
+<p>V1 silhouette comparison remains available inside the V6 design page. Older iterations should only be moved into a dedicated archive once their exact repository paths have been verified.</p>
 </section>
-
-<p class="footer">Road Atlas · Gallery entry 01 · Isolated concept page; the original game renderer remains untouched. <a href="../neon-rex-ghostwild-v6.html">Open standalone V6 design page</a> · <a href="ROAD-ATLAS-WORKFLOW.md">Read the prop workflow guide</a> · <a href="https://github.com/calimachos/Vapor-Lane/tree/road-atlas-experiment/road-atlas">Browse Road Atlas source</a></p>
-</main>
-<script>
-(()=>{
-const ids=['assetName','environment','category','renderer','dimensions','status','notes','tags','focus'];
-const key='vaporLaneRoadAtlas.reviewDesk.neonRex.v1';
-const el=id=>document.getElementById(id);
-const read=()=>Object.fromEntries(ids.map(id=>[id,el(id).value]));
-const save=()=>{try{localStorage.setItem(key,JSON.stringify(read()));el('saveState').textContent='● SAVED IN THIS BROWSER'}catch(e){el('saveState').textContent='LOCAL SAVE UNAVAILABLE — EXPORT YOUR NOTES'}};
-try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved)ids.forEach(id=>{if(typeof saved[id]==='string')el(id).value=saved[id]})}catch(e){}
-ids.forEach(id=>el(id).addEventListener('input',save));
-ids.forEach(id=>el(id).addEventListener('change',save));
-const brief=()=>{const d=read();return [
-'VAPOR LANE — AI VISUAL REVIEW REQUEST','',
-'Asset: '+d.assetName,'Environment: '+d.environment,'Category: '+d.category,
-'Renderer reference: '+(d.renderer||'Not confirmed'),'Dimensions: '+(d.dimensions||'Not confirmed'),
-'Current status: '+d.status,'Tags: '+(d.tags||'None specified'),'Review focus: '+d.focus,'',
-"USER'S DESIGN NOTES:",d.notes||'No notes entered.','',
-'REQUEST: Review the supplied original asset and the current working version. Separate visible observations from suggestions. Evaluate the user's notes constructively, preserve the established art style and gameplay readability, and propose a focused next iteration. Do not assume undocumented technical behavior. State any missing evidence clearly.'
-].join('\n')};
-const download=(name,type,content)=>{const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-el('copyBrief').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(brief());el('saveState').textContent='● REVIEW BRIEF COPIED'}catch(e){const t=document.createElement('textarea');t.value=brief();document.body.appendChild(t);t.select();try{document.execCommand('copy');el('saveState').textContent='● REVIEW BRIEF COPIED'}catch(err){el('saveState').textContent='COPY BLOCKED — USE EXPORT .MD'}t.remove()}});
-el('downloadJson').addEventListener('click',()=>download('road-atlas-'+(el('assetName').value||'asset').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-notes.json','application/json',JSON.stringify(read(),null,2)));
-el('downloadMarkdown').addEventListener('click',()=>download('road-atlas-review-brief.md','text/markdown',brief()));
-el('resetNotes').addEventListener('click',()=>{if(!confirm('Reset the draft notes saved in this browser?'))return;el('notes').value='';el('tags').value='';el('status').value='Under Review';el('focus').value='Silhouette and readability';save()});
-save();
-})();
-</script>
-</body>
-</html>
+<footer>THE ROAD ATLAS · Developer-facing catalogue · Isolated concept work does not modify the production game renderer.</footer>
+</main></body></html>
