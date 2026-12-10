@@ -18244,111 +18244,200 @@ gateShow();        /* build 103: READY TO RACE? over the dimmed main menu until 
 requestAnimationFrame(loop);
 
 /* ROAD ATLAS — PRIVATE RENDERER BRIDGE
-   Enabled only when the page URL contains ?roadatlas=1.
-   This exposes a small developer-only preview for three existing prop renderers.
+   Full renderer catalog, enabled only with ?roadatlas=1.
+   Calls the game's original private drawing functions on isolated transparent canvases.
 */
 if (qs('roadatlas') === '1') {
   (function installRoadAtlasBridge(){
-    var raNames = {
-      vapor: 'Vapor Lane — Radio Mast',
-      lantern: 'Haunted Highway — Lantern Tree',
-      scarecrow: 'Haunted Highway — Scarecrow'
-    };
+    var RA_W = W, RA_H = H, RA_IDX = 42, RA_SIDE = 1;
+    var RA_FLAT_X = RA_W / 2, RA_FLAT_GY = RA_H * 0.84, RA_FLAT_U = Math.min(92, RA_H * 0.095);
+    var RA_Z = Math.max(600, (camDepth * roadWidth * CAM_ZOOM * W / 2) / 86);
+    var RA_P = proj(RA_Z);
+    var RA_LAT = playerX - bend(RA_Z);
+    var RA_U3 = RA_P.ppu;
 
-    function raRender(key){
-      if (!raNames[key]) throw new Error('Unknown Road Atlas asset: ' + key);
-      var out = document.createElement('canvas');
-      out.width = 640;
-      out.height = 640;
-      var outCtx = out.getContext('2d');
-      var previousCtx = ctx;
+    var RA_ASSETS = [
+      {id:'vapor-mast',zone:'VAPOR LANE',family:'Mast',variant:'Radio Mast',fn:'decoMast',call:function(){decoMast(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX);}},
+      {id:'vapor-billboard-led',zone:'VAPOR LANE',family:'Billboard',variant:'LED Screen',fn:'decoBillboardLed',call:function(){decoBillboardLed(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX);}},
+      {id:'vapor-billboard-sunset',zone:'VAPOR LANE',family:'Billboard',variant:'Spotlit Sunset',fn:'decoBillboardSpot',call:function(){decoBillboardSpot(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX);}},
+      {id:'vapor-kiosk-diner',zone:'VAPOR LANE',family:'Kiosk',variant:'Night Diner',fn:'decoKioskDiner',call:function(){decoKioskDiner(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'vapor-kiosk-fuel',zone:'VAPOR LANE',family:'Kiosk',variant:'Fuel Stop',fn:'decoKioskFuel',call:function(){decoKioskFuel(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'vapor-tower-stepped',zone:'VAPOR LANE',family:'Tower',variant:'Stepped Tower',fn:'decoBuildingStep117',call:function(){decoBuildingStep117(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX);}},
+      {id:'vapor-tower-glass',zone:'VAPOR LANE',family:'Tower',variant:'Glass Crown',fn:'decoBuildingGlass117',call:function(){decoBuildingGlass117(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX);}},
+      {id:'vapor-dino-neon',zone:'VAPOR LANE',family:'Dinosaur',variant:'Neon Rex',fn:'decoDinoNeon',call:function(){decoDinoNeon(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE,0);}},
+      {id:'vapor-dino-pixel',zone:'VAPOR LANE',family:'Dinosaur',variant:'Pixel Rex Deluxe',fn:'decoDinoPixel',call:function(){decoDinoPixel(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE,0);}},
+      {id:'vapor-obelisk',zone:'VAPOR LANE',family:'Obelisk',variant:'Rune Monolith',fn:'decoObelisk',call:function(){decoObelisk(RA_Z,RA_LAT,RA_U3,RA_IDX);}},
+      {id:'vapor-alien',zone:'VAPOR LANE',family:'Alien',variant:'Glow Suit Hitchhiker',fn:'decoAlien',call:function(){decoAlien(RA_Z,RA_LAT,RA_U3,RA_IDX,RA_SIDE,false);}},
+      {id:'haunted-mast-lantern',zone:'HAUNTED HIGHWAY',family:'Mast',variant:'Lantern Tree',fn:'hwMastA',call:function(){hwMastA(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-mast-scarecrow',zone:'HAUNTED HIGHWAY',family:'Mast',variant:'Scarecrow',fn:'hwMastB',call:function(){hwMastB(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-billboard-pumpkins',zone:'HAUNTED HIGHWAY',family:'Billboard',variant:"Jack-o'-Lantern Stack",fn:'hwBillboardA117',call:function(){hwBillboardA117(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE,RA_Z);}},
+      {id:'haunted-billboard-skull',zone:'HAUNTED HIGHWAY',family:'Billboard',variant:'Haunted Billboard / Mad Skull',fn:'hwBillboardB117',call:function(){hwBillboardB117(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-kiosk-cauldron',zone:'HAUNTED HIGHWAY',family:'Kiosk',variant:"Witch's Cauldron Stand",fn:'hwKioskA',call:function(){hwKioskA(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-kiosk-gas',zone:'HAUNTED HIGHWAY',family:'Kiosk',variant:'Haunted Gas Station',fn:'hwKioskB',call:function(){hwKioskB(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-tower-chapel',zone:'HAUNTED HIGHWAY',family:'Tower',variant:'Leaning Chapel',fn:'hwTowerA',call:function(){hwTowerA(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-tower-mansion',zone:'HAUNTED HIGHWAY',family:'Tower',variant:'Mansion Tower',fn:'hwTowerB',call:function(){hwTowerB(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-dino-skeleton',zone:'HAUNTED HIGHWAY',family:'Dinosaur',variant:'Skeleton Rex',fn:'hwDinoA',call:function(){hwDinoA(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE,0);}},
+      {id:'haunted-dino-ghost',zone:'HAUNTED HIGHWAY',family:'Dinosaur',variant:'Ghost Rex',fn:'hwDinoB',call:function(){hwDinoB(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE,0);}},
+      {id:'haunted-obelisk-graveyard',zone:'HAUNTED HIGHWAY',family:'Obelisk',variant:'Graveyard',fn:'hwObeliskA',call:function(){hwObeliskA(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-obelisk-hand',zone:'HAUNTED HIGHWAY',family:'Obelisk',variant:'Rising Hand',fn:'hwObeliskB',call:function(){hwObeliskB(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE);}},
+      {id:'haunted-alien-ghost',zone:'HAUNTED HIGHWAY',family:'Alien',variant:'Ghost Hitchhiker',fn:'hwAlienA',call:function(){hwAlienA(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE,0,false,false);}},
+      {id:'haunted-alien-skeleton',zone:'HAUNTED HIGHWAY',family:'Alien',variant:'Skeleton Hitchhiker',fn:'hwAlienB',call:function(){hwAlienB(RA_FLAT_X,RA_FLAT_GY,RA_FLAT_U,RA_IDX,RA_SIDE,0,false,false);}}
+    ];
+
+    function raRawCanvas(asset){
+      var c=document.createElement('canvas'); c.width=RA_W; c.height=RA_H;
+      var cctx=c.getContext('2d'), old=ctx;
       try {
-        ctx = outCtx;
-        ctx.save();
+        ctx=cctx; ctx.save();
         try {
           ctx.setTransform(1,0,0,1,0,0);
-          ctx.globalAlpha = 1;
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.clearRect(0,0,640,640);
-          if (key === 'vapor') decoMast(320,535,84,17);
-          else if (key === 'lantern') hwMastA(320,535,84,17,1);
-          else if (key === 'scarecrow') hwMastB(320,535,84,17,1);
+          ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+          ctx.clearRect(0,0,RA_W,RA_H);
+          asset.call();
         } finally { ctx.restore(); }
-      } finally { ctx = previousCtx; }
+      } finally { ctx=old; }
+      return c;
+    }
+
+    function raTrimCanvas(source){
+      var cctx=source.getContext('2d'), img=cctx.getImageData(0,0,source.width,source.height);
+      var d=img.data, minX=source.width, minY=source.height, maxX=-1, maxY=-1, x,y,p;
+      for(y=0;y<source.height;y++) for(x=0;x<source.width;x++){
+        p=(y*source.width+x)*4;
+        if(d[p+3]>5){ if(x<minX)minX=x; if(y<minY)minY=y; if(x>maxX)maxX=x; if(y>maxY)maxY=y; }
+      }
+      if(maxX<0) throw new Error('Renderer produced a blank image.');
+      var pad=24, sx=Math.max(0,minX-pad), sy=Math.max(0,minY-pad);
+      var ex=Math.min(source.width-1,maxX+pad), ey=Math.min(source.height-1,maxY+pad);
+      var out=document.createElement('canvas'); out.width=ex-sx+1; out.height=ey-sy+1;
+      out.getContext('2d').drawImage(source,sx,sy,out.width,out.height);
       return out;
     }
 
-    window.__ROAD_ATLAS__ = {
-      version: '0.1-mast-test',
-      list: function(){ return Object.keys(raNames).map(function(k){ return {id:k,name:raNames[k]}; }); },
-      render: raRender
-    };
-
-    var panel = document.createElement('section');
-    panel.id = 'road-atlas-dev-panel';
-    panel.style.cssText = 'position:fixed;z-index:2147483647;inset:16px;background:rgba(5,5,16,.97);color:#eafaff;border:1px solid #21e6ff;border-radius:12px;padding:16px;overflow:auto;font:13px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 12px 60px #000';
-    panel.innerHTML =
-      '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><strong style="font-size:17px;color:#21e6ff">ROAD ATLAS / PRIVATE RENDERER TEST</strong><span style="color:#91a6ba">SOURCE RENDERERS · TRANSPARENT CANVAS</span><button id="ra-close" style="margin-left:auto">CLOSE</button></div>' +
-      '<p style="color:#a9bac9">These previews call Vapor Lane\'s original renderer functions from inside their private scope.</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button data-ra="vapor">VAPOR · RADIO MAST</button><button data-ra="lantern">HAUNTED · LANTERN TREE</button><button data-ra="scarecrow">HAUNTED · SCARECROW</button></div>' +
-      '<div id="ra-status" style="color:#ffd36a;margin:8px 0">Choose an asset to render.</div>' +
-      '<div style="display:flex;justify-content:center;background-color:#111426;background-image:linear-gradient(45deg,#24283b 25%,transparent 25%),linear-gradient(-45deg,#24283b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#24283b 75%),linear-gradient(-45deg,transparent 75%,#24283b 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0;border:1px solid #39445c;border-radius:9px;padding:10px"><canvas id="ra-preview" width="640" height="640" style="display:block;width:min(100%,640px);height:auto"></canvas></div>' +
-      '<div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap"><button id="ra-download" disabled>DOWNLOAD PNG</button><span id="ra-size" style="color:#91a6b6"></span></div>' +
-      '<p style="color:#8299aa;margin-top:12px">The checkerboard indicates transparency. A prop\'s own shadow or lights may be included because they are part of its original renderer.</p>';
-
-    document.body.appendChild(panel);
-    var preview = panel.querySelector('#ra-preview');
-    var previewCtx = preview.getContext('2d');
-    var status = panel.querySelector('#ra-status');
-    var download = panel.querySelector('#ra-download');
-    var sizeLabel = panel.querySelector('#ra-size');
-    var currentCanvas = null;
-    var currentKey = null;
-
-    function draw(key){
-      try {
-        currentCanvas = raRender(key);
-        currentKey = key;
-        previewCtx.clearRect(0,0,640,640);
-        previewCtx.drawImage(currentCanvas,0,0);
-        status.textContent = 'Rendered: ' + raNames[key];
-        sizeLabel.textContent = '640 × 640 px · transparent PNG';
-        download.disabled = false;
-      } catch(err) {
-        console.error('[ROAD ATLAS] Render error:',err);
-        status.textContent = 'Render error: ' + (err && err.message ? err.message : err);
-        download.disabled = true;
-      }
+    function raRender(asset){
+      var raw=raRawCanvas(asset);
+      return raTrimCanvas(raw);
     }
 
-    panel.querySelectorAll('[data-ra]').forEach(function(button){
-      button.addEventListener('click',function(){ draw(button.getAttribute('data-ra')); });
+    window.__ROAD_ATLAS__ = {
+      version:'0.2-full-catalog',
+      list:function(){return RA_ASSETS.map(function(a){return {id:a.id,zone:a.zone,family:a.family,variant:a.variant,renderer:a.fn};});},
+      render:function(id){var a=RA_ASSETS.find(function(v){return v.id===id;});if(!a)throw new Error('Unknown asset: '+id);return raRender(a);}
+    };
+
+    var panel=document.createElement('section');
+    panel.id='road-atlas-dev-panel';
+    panel.style.cssText='position:fixed;z-index:2147483647;inset:12px;background:rgba(5,5,16,.98);color:#eafaff;border:1px solid #21e6ff;border-radius:12px;padding:14px;overflow:auto;font:13px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 12px 60px #000';
+    panel.innerHTML=
+      '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><strong style="font-size:18px;color:#21e6ff">ROAD ATLAS / ASSET STUDIO</strong><span style="color:#91a6ba">25 SOURCE RENDERS · AUTO-TRIM · PNG ZIP</span><button id="ra-close" style="margin-left:auto">CLOSE</button></div>'+
+      '<p style="color:#a9bac9;margin:8px 0">Original Vapor Lane renderers · isolated transparent canvases · cropped to visible pixels.</p>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button data-filter="ALL">ALL ASSETS (25)</button><button data-filter="VAPOR LANE">VAPOR LANE (11)</button><button data-filter="HAUNTED HIGHWAY">HAUNTED HIGHWAY (14)</button><button id="ra-export" style="background:#07566a;color:#fff;border:1px solid #21e6ff;font-weight:bold">EXPORT ALL 25 PNGs · ZIP</button></div>'+
+      '<div style="display:grid;grid-template-columns:minmax(210px,300px) minmax(0,1fr);gap:12px;align-items:start">'+
+        '<div id="ra-list" style="max-height:62vh;overflow:auto;border:1px solid #26364c;border-radius:8px;padding:6px"></div>'+
+        '<div><div id="ra-status" style="color:#ffd36a;margin:4px 0 10px">Choose an asset to preview, or export the full catalog.</div>'+
+          '<div style="display:flex;justify-content:center;align-items:center;min-height:420px;background-color:#111426;background-image:linear-gradient(45deg,#24283b 25%,transparent 25%),linear-gradient(-45deg,#24283b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#24283b 75%),linear-gradient(-45deg,transparent 75%,#24283b 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0;border:1px solid #39445c;border-radius:9px;padding:10px"><canvas id="ra-preview" style="display:block;max-width:100%;max-height:60vh;object-fit:contain"></canvas></div>'+
+          '<div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button id="ra-download" disabled>DOWNLOAD CURRENT PNG</button><span id="ra-meta" style="color:#91a6b6"></span></div></div>'+
+      '</div><div id="ra-progress" style="color:#8fb7c5;margin-top:10px"></div>';
+
+    document.body.appendChild(panel);
+    var listEl=panel.querySelector('#ra-list'), preview=panel.querySelector('#ra-preview'), previewCtx=preview.getContext('2d');
+    var status=panel.querySelector('#ra-status'), meta=panel.querySelector('#ra-meta'), progress=panel.querySelector('#ra-progress');
+    var download=panel.querySelector('#ra-download'), exportBtn=panel.querySelector('#ra-export');
+    var currentCanvas=null, currentAsset=null, currentFilter='ALL';
+
+    function renderList(){
+      listEl.innerHTML='';
+      RA_ASSETS.filter(function(a){return currentFilter==='ALL'||a.zone===currentFilter;}).forEach(function(a){
+        var b=document.createElement('button'); b.type='button'; b.setAttribute('data-asset',a.id);
+        b.textContent=a.family+' · '+a.variant;
+        b.style.cssText='display:block;width:100%;text-align:left;margin:3px 0;padding:7px 8px;background:#101b2a;color:#dceeff;border:1px solid #293d55;border-radius:5px;cursor:pointer';
+        listEl.appendChild(b);
+      });
+    }
+    function showAsset(a){
+      try{
+        currentCanvas=raRender(a); currentAsset=a;
+        preview.width=currentCanvas.width; preview.height=currentCanvas.height;
+        preview.style.width='auto'; preview.style.height='auto';
+        previewCtx=preview.getContext('2d'); previewCtx.clearRect(0,0,preview.width,preview.height);
+        previewCtx.drawImage(currentCanvas,0,0);
+        status.textContent='Rendered: '+a.zone+' / '+a.family+' / '+a.variant+' · '+a.fn+'()';
+        meta.textContent=currentCanvas.width+' × '+currentCanvas.height+' px · transparent · auto-trimmed';
+        download.disabled=false;
+      }catch(err){console.error('[ROAD ATLAS]',err);status.textContent='Render error: '+(err&&err.message?err.message:err);download.disabled=true;}
+    }
+
+    listEl.addEventListener('click',function(e){
+      var b=e.target.closest('[data-asset]'); if(!b)return;
+      var a=RA_ASSETS.find(function(v){return v.id===b.getAttribute('data-asset');}); if(a)showAsset(a);
     });
+    panel.querySelectorAll('[data-filter]').forEach(function(b){b.addEventListener('click',function(){currentFilter=b.getAttribute('data-filter');renderList();});});
     download.addEventListener('click',function(){
-      if (!currentCanvas || !currentKey) return;
+      if(!currentCanvas||!currentAsset)return;
       currentCanvas.toBlob(function(blob){
-        if (!blob) { status.textContent = 'PNG export failed.'; return; }
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'road-atlas-' + currentKey + '.png';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function(){ URL.revokeObjectURL(url); },1500);
-        status.textContent = 'Downloaded road-atlas-' + currentKey + '.png';
+        if(!blob){status.textContent='PNG export failed.';return;}
+        var url=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=url;a.download='road-atlas-'+currentAsset.id+'.png';document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(url);},1500);
+        status.textContent='Downloaded '+currentAsset.id+'.png';
       },'image/png');
     });
-    panel.querySelector('#ra-close').addEventListener('click',function(){
-      panel.remove();
-      delete window.__ROAD_ATLAS__;
+
+    function raCrc32(bytes){
+      var crc=0xffffffff;
+      for(var i=0;i<bytes.length;i++){crc^=bytes[i];for(var j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+      return (crc^0xffffffff)>>>0;
+    }
+    function raZip(entries){
+      var enc=new TextEncoder(), locals=[], centrals=[], offset=0, centralSize=0;
+      entries.forEach(function(entry){
+        var name=enc.encode(entry.name), data=entry.data, crc=raCrc32(data);
+        var lh=new Uint8Array(30+name.length), lv=new DataView(lh.buffer);
+        lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0,true);lv.setUint16(8,0,true);
+        lv.setUint16(10,0,true);lv.setUint16(12,0x21,true);lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);
+        lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);lv.setUint16(28,0,true);lh.set(name,30);
+        locals.push(lh,data);
+        var ch=new Uint8Array(46+name.length), cv=new DataView(ch.buffer);
+        cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0,true);
+        cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,0x21,true);cv.setUint32(16,crc,true);
+        cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);
+        cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);
+        cv.setUint32(38,0,true);cv.setUint32(42,offset,true);ch.set(name,46);
+        centrals.push(ch);centralSize+=ch.length;offset+=lh.length+data.length;
+      });
+      var end=new Uint8Array(22), ev=new DataView(end.buffer);
+      ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);
+      ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);
+      ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+      return new Blob(locals.concat(centrals,[end]),{type:'application/zip'});
+    }
+
+    exportBtn.addEventListener('click',async function(){
+      exportBtn.disabled=true;download.disabled=true;progress.textContent='Rendering 25 original assets…';
+      var entries=[],failed=[];
+      try{
+        for(var i=0;i<RA_ASSETS.length;i++){
+          var a=RA_ASSETS[i];
+          try{
+            var c=raRender(a), blob=await new Promise(function(resolve){c.toBlob(resolve,'image/png');});
+            if(!blob)throw new Error('PNG encoding failed');
+            entries.push({name:a.zone.toLowerCase().replace(/ /g,'-')+'/'+a.id+'.png',data:new Uint8Array(await blob.arrayBuffer())});
+            progress.textContent='Rendered '+(i+1)+' / '+RA_ASSETS.length+' · '+a.variant;
+          }catch(err){failed.push(a.id+': '+(err&&err.message?err.message:err));}
+        }
+        if(!entries.length)throw new Error('No assets could be exported.');
+        var zip=raZip(entries), url=URL.createObjectURL(zip), link=document.createElement('a');
+        link.href=url;link.download='vapor-lane-road-atlas-assets.zip';document.body.appendChild(link);link.click();link.remove();
+        setTimeout(function(){URL.revokeObjectURL(url);},5000);
+        progress.textContent='ZIP ready: '+entries.length+' PNGs exported'+(failed.length?' · '+failed.length+' failed: '+failed.join(' | '):' · no failures')+'.';
+      }catch(err){progress.textContent='Export error: '+(err&&err.message?err.message:err);console.error('[ROAD ATLAS EXPORT]',err);}
+      finally{exportBtn.disabled=false;download.disabled=!currentCanvas;}
     });
-    console.info('[ROAD ATLAS] Private renderer bridge installed.');
+
+    renderList();
+    console.info('[ROAD ATLAS] Asset Studio 0.2 installed · '+RA_ASSETS.length+' source renderers.');
   })();
 }
-
-
-
 })();
 </script>
 <!-- Separate from the game's script on purpose: that one runs inside a
