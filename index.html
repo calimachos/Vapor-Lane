@@ -768,7 +768,7 @@ function useWorld(){ ctx = ctxW; }
 function useTop(){ ctx = ctx2; }
 var wBlank = true;                 /* the world layer is empty (the garage covers the stage) */
 var W = 800, H = 500; // Base logical resolution
-var BUILD_NO = 146;     /* build 99: Carlos's 2nd garage notes (classic lock, bigger NEW dot, green 'changed' dot, MODS, Q / E chevrons). Bump it with every build. */
+var BUILD_NO = 148;     /* build 99: Carlos's 2nd garage notes (classic lock, bigger NEW dot, green 'changed' dot, MODS, Q / E chevrons). Bump it with every build. */
 
 /* ------------------------------------------------------------------
    TYPE SCALE  (2026-09-04)
@@ -940,7 +940,7 @@ function fgShot146(){
 function fgPress146(bit, fresh){
   if (!FIRE146){ if (state === 'playing') fire(); return; }
   var was = fg146.src; fg146.src |= bit;
-  if (odT > 0){ if (state === 'playing') fire(); fg146.live = true; fg146.start = fg146.t; return; }   /* overdrive: as before */
+  if (odT > 0){ if (state === 'playing'){ var c0 = fireCd; fire(); if (bit === 4 && fireCd > c0) fk147 = fg146.t; } fg146.live = true; fg146.start = fg146.t; return; }   /* overdrive: as before (147: SPACE's time kept) */
   if (was) return;                                                     /* another trigger is already held: same press */
   if (!fresh && fg146.live && fg146.t - fg146.offAt < FG_AWAY) return; /* slid off and straight back on: same press */
   fg146.live = true; fg146.start = fg146.t;
@@ -959,6 +959,228 @@ function fgStep146(dt){
   if (fg146.src && odT <= 0 && shots > 0 && fg146.t - Math.max(fg146.last, fg146.start) >= FG_AUTO) fgShot146();
 }
 /* ---- end build 146 block ---- */
+/* ---- build 147 (Carlos 12-11, his 146 playtest) ----------------------------------------------------------------
+   DRIFT147 CLASSIC: a drift starts steering DR_AG0_147 x and grows evenly to DR_AG1_147 x over DR_AGT147 s of drifting
+            (146: a flat 1.39 x). Letting go of the drift (or the wheel) for DR_GRACE147 s or more starts it again at 1.25 x.
+   FIRE147  SPACE held in overdrive: one round every OD_KEY147 s, no longer riding on the key's auto-repeat (which stops
+            the moment an arrow key goes down, so steering killed the fire). Tapping SPACE still fires up to 4 a second
+            (OD_CD); the phone's held button is unchanged (4 a second).
+   NM147    near misses fill the bar 40 % more than 146, each rounded UP to the next 0.5 %: x0.5 -> 4 %, x1.0 -> 8.5 %,
+            x1.5 -> 13 % (146: 2.6 / 5.85 / 9.1 %). Still linear on the x shown. The tutorial keeps its own rate.
+   SIDE147  limo + car carrier: touching the FRONT 75 % of the side counts as a rear tap (no heart, no clock, half
+            speed, untouchable until it is through). Driving into its back or its last quarter is still a crash.
+   All four false = 146. */
+var DRIFT147 = true, FIRE147 = true, NM147 = true, SIDE147 = true;
+var DR_AG0_147 = 1.25, DR_AG1_147 = 1.50, DR_AGT147 = 0.75, DR_GRACE147 = 0.25;
+var OD_KEY147  = 0.5;
+var NM_LO147   = 0.04, NM_HI147 = 0.13;   /* bar share at x0.5 and x1.5 (x1.0 = 0.085) */
+var SIDE_BACK147 = 0.25;                  /* the back share of a long body's side that still crashes */
+var dr147T = 0, dr147Off = 0, fk147 = -99;
+function drAg147(){ return DR_AG0_147 + (DR_AG1_147 - DR_AG0_147)*Math.min(1, dr147T/DR_AGT147); }
+function drTick147(on, dt){
+  if (on){ dr147T += dt; dr147Off = 0; }
+  else { dr147Off += dt; if (dr147Off >= DR_GRACE147) dr147T = 0; }
+}
+function odKey147(){   /* main loop: SPACE held in overdrive */
+  if (!FIRE147 || !(fg146.src & 4) || fireHeld || odT <= 0 || state !== 'playing') return;
+  if (fg146.t - fk147 < OD_KEY147) return;
+  var c0 = fireCd; fire(); if (fireCd > c0) fk147 = fg146.t;
+}
+/* ---- end build 147 block ---- */
+/* ---- build 148 (Carlos 12-11): HOW IT WORKS, layout B --------------------------------------------------------
+   A list of four topics on the left (tap / click one, or arrows / W S / 1-4; the phone's pad gives up / down) and the
+   chosen topic on the right, the same on desktop and phone. His text (12-11): short on purpose, the finer mechanics are
+   for the player to find. The keyboard topic shows the keys on desktop and the phone's controls on touch; the brake line
+   says S / down on desktop and BRAKE on the phone. Markup in the strings: ^word^ = the topic colour, {B} {H} {D} = the
+   bolt / heart / dino pickup drawn inline. The text shrinks a step at a time until a topic fits its panel.
+   INFO148 false = 147's screen. */
+var INFO148 = true;
+var I148_COL = ['#21e6ff', '#7cff4f', '#b06cff', '#ff2fbe'];
+var I148 = {
+  en: { T0:'CONTROLS', T1:'DRIVING', T2:'POWER UPS', T3:'MODES & GARAGE',
+        NAV:'↑ ↓  TOPIC      I OR ENTER — BACK',
+        KB:'KEYBOARD', K1:['ARROWS / WASD','drive'], K2:['C / SHIFT','drift'], K3:['SPACE','fire'], K4:['P','pause'],
+        MN:'MENUS', M1:['R','mode'], M2:['G','garage'], M3:['T','tutorial'], M4:['M','sound'], M5:['L','language'],
+        PH:'PHONE', P1:'– ^STEERING WHEEL^', PG:'– ^GAS:^ speed up', PK:'– ^BRAKE:^ slow down',
+        PD:'– ^DRIFT:^ use it for a better grip when turning', PB:'– ^BOLT:^ shot',
+        RD:'ON THE ROAD', D1:'Drift through bends to fill the bar.', D2:'Shave past cars for near misses: they fill it too.',
+        D3K:'Hard bend? Brake: ^S / ↓^ to slow down fast.', D3T:'Hard bend? ^BRAKE^ to slow down fast.',
+        RN:'THE RUN', R1:'Beat the clock: every lap brings more time and more speed.', R2:'A crash costs health and time.',
+        R3:'Off-ramps lead to new zones.',
+        U1:'Fill the bar to load a {B}, then fire it to clear the cars ahead.',
+        U2A:'Stack ', U2B:' {B} for ^OVERDRIVE^: a burst of unlimited fire.',
+        GR:'GRAB THEM ON THE ROAD', G1:'– ^BOLT^', G2:'– ^HEART^', G3:'– ^DINO:^ wrecks anything it touches',
+        MD:'MODES', O1:'^TIMED RUN:^ chase the clock and your best score.', O2:'^ROAD TRIP:^ no clock, no damage, just drive.',
+        GA:'GARAGE', A1:'Unlock paint and parts as you play.', A2:'Open the garage from the title or game over.',
+        A3:'Progress is saved in this browser.', A3N:'Saving is blocked here, so nothing is kept.' },
+  es: { T0:'CONTROLES', T1:'CONDUCCIÓN', T2:'PODERES', T3:'MODOS Y GARAJE',
+        NAV:'↑ ↓  TEMA      I O ENTER — VOLVER',
+        KB:'TECLADO', K1:['FLECHAS / WASD','conducir'], K2:['C / SHIFT','derrape'], K3:['ESPACIO','disparar'], K4:['P','pausa'],
+        MN:'MENÚS', M1:['R','modo'], M2:['G','garaje'], M3:['T','tutorial'], M4:['M','sonido'], M5:['L','idioma'],
+        PH:'TELÉFONO', P1:'– ^VOLANTE^', PG:'– ^GAS:^ acelera', PK:'– ^FRENO:^ disminuye la velocidad',
+        PD:'– ^DERRAPE:^ úsalo para más agarre al volante', PB:'– ^RAYO:^ disparo',
+        RD:'EN LA VÍA', D1:'Derrapa en las curvas para llenar la barra.', D2:'Roza el tráfico: también la llena.',
+        D3K:'¿Curva cerrada? Frena: ^S / ↓^ para bajar rápido.', D3T:'¿Curva cerrada? ^FRENO^ para bajar rápido.',
+        RN:'LA CARRERA', R1:'Gánale al reloj: cada vuelta da más tiempo y más velocidad.', R2:'Un choque cuesta salud y tiempo.',
+        R3:'Las salidas llevan a nuevas zonas.',
+        U1:'Llena la barra para cargar un {B} y dispáralo para despejar el camino.',
+        U2A:'Junta ', U2B:' {B} para el ^OVERDRIVE^: fuego sin límite por un rato.',
+        GR:'ATRÁPALOS EN LA VÍA', G1:'– ^RAYO^', G2:'– ^CORAZÓN^', G3:'– ^DINOSAURIO:^ destruye todo lo que toca',
+        MD:'MODOS', O1:'^CONTRARRELOJ:^ corre contra el reloj y tu mejor puntaje.', O2:'^PASEO:^ sin reloj, sin daño, solo maneja.',
+        GA:'GARAJE', A1:'Desbloquea pinturas y piezas jugando.', A2:'El garaje se abre desde el título o al terminar.',
+        A3:'Tu progreso se guarda en este navegador.', A3N:'Aquí no se puede guardar: nada queda guardado.' }
+};
+function i148(k){ var t = I148[lang] || I148.en; return t[k] !== undefined ? t[k] : I148.en[k]; }
+function i148Topic(n){
+  if (n === 0) return TOUCH ? [{h:i148('PH')}, {p:'W', b:i148('P1')}, {p:'g', b:i148('PG')}, {p:'k', b:i148('PK')},
+                              {p:'d', b:i148('PD')}, {p:'B', b:i148('PB')}]   /* his 12-11 list: the phone's own controls */
+    : [{h:i148('KB')}, {kv:i148('K1')}, {kv:i148('K2')}, {kv:i148('K3')}, {kv:i148('K4')},
+       {h:i148('MN')}, {kv:i148('M1')}, {kv:i148('M2')}, {kv:i148('M3')}, {kv:i148('M4')}, {kv:i148('M5')}];
+  if (n === 1) return [{h:i148('RD')}, {b:i148('D1')}, {b:i148('D2')}, {b:i148(TOUCH ? 'D3T' : 'D3K')},
+                       {h:i148('RN')}, {b:i148('R1')}, {b:i148('R2')}, {b:i148('R3')}];
+  if (n === 2) return [{b:i148('U1')}, {b:i148('U2A') + MAX_SHOTS + i148('U2B')},
+                       {h:i148('GR')}, {p:'B', b:i148('G1')}, {p:'H', b:i148('G2')}, {p:'D', b:i148('G3')}];
+  return [{h:i148('MD')}, {b:i148('O1')}, {b:i148('O2')},
+          {h:i148('GA')}, {b:i148('A1')}, {b:i148('A2')}, {b:i148(saveOK ? 'A3' : 'A3N')}];
+}
+function i148rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
+function i148Mono(fs){ ctx.font = '700 '+fs+'px ui-monospace,Menlo,"Courier New",monospace'; }
+function i148Disp(fs){ ctx.font = '700 '+fs+'px "Arial Black","VL Display","Segoe UI",Impact,system-ui,sans-serif'; }
+var I148_WEDGE = { g:'#7cff4f', k:'#ff3d4f', d:'#ffd23f' };   /* the pad's GAS / BRAKE / DRIFT colours */
+function i148Icon(k, cx, cy, sz){
+  if (k === 'W'){   /* the pad's steering-wheel picture: rim, hub, three spokes */
+    var R = sz*0.8, h = R*0.32, sp = [[0,-1],[-0.87,0.5],[0.87,0.5]], q;
+    ctx.save(); ctx.strokeStyle = '#eaf6ff'; ctx.lineWidth = Math.max(1.5, R*0.17); ctx.lineCap = 'round';
+    ctx.shadowColor = '#21e6ff'; ctx.shadowBlur = hb(8);
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, h, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); for (q = 0; q < 3; q++){ ctx.moveTo(cx + sp[q][0]*h, cy + sp[q][1]*h); ctx.lineTo(cx + sp[q][0]*R, cy + sp[q][1]*R); } ctx.stroke();
+    ctx.restore(); return;
+  }
+  if (I148_WEDGE[k]){   /* a pad wedge: a quarter ring in its colour */
+    var c = I148_WEDGE[k], ro = sz*1.3, ri = sz*0.58, ox = cx + ro*0.42, oy = cy + ro*0.42;
+    ctx.save(); ctx.beginPath(); ctx.arc(ox, oy, ro, Math.PI, Math.PI*1.5); ctx.arc(ox, oy, ri, Math.PI*1.5, Math.PI, true); ctx.closePath();
+    ctx.globalAlpha = 0.35; ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineWidth = Math.max(1.5, sz*0.12); ctx.strokeStyle = c; ctx.shadowColor = c; ctx.shadowBlur = hb(8); ctx.stroke(); ctx.restore(); return;
+  }
+  sz *= (k === 'H' ? 1.6 : (k === 'D' ? 0.95 : 1));
+  if (k === 'B') iconBolt(cx, cy, sz); else if (k === 'H') iconHeart(cx, cy, sz); else iconDino(cx, cy, sz);
+}
+function i148Tok(str){
+  var ws = str.split(' '), out = [], acc = false, i, w, m, cl;
+  for (i = 0; i < ws.length; i++){ w = ws[i]; if (!w) continue;
+    if (w.charAt(0) === '^'){ acc = true; w = w.slice(1); }
+    cl = w.indexOf('^') >= 0; if (cl) w = w.replace('^', '');
+    m = /^\{([BHD])\}(.*)$/.exec(w);
+    out.push({ w: m ? m[2] : w, ic: m ? m[1] : null, acc: acc });
+    if (cl) acc = false;
+  }
+  return out;
+}
+function i148Lines(tok, maxW, fs){
+  i148Mono(fs);
+  var sp = ctx.measureText(' ').width, icW = fs*1.3, lines = [], cur = [], x = 0, i, t, w;
+  for (i = 0; i < tok.length; i++){ t = tok[i]; w = (t.ic ? icW : 0) + (t.w ? ctx.measureText(t.w).width : 0);
+    if (cur.length && x + sp + w > maxW){ lines.push(cur); cur = []; x = 0; }
+    if (cur.length) x += sp;
+    cur.push({ t: t, x: x }); x += w; }
+  if (cur.length) lines.push(cur);
+  return lines;
+}
+function i148Line(L, x, base, fs, col){
+  var icW = fs*1.3, i, it, tx;
+  for (i = 0; i < L.length; i++){ it = L[i]; tx = x + it.x;
+    if (it.t.ic){ i148Icon(it.t.ic, tx + icW/2, base - fs*0.36, fs*0.62); tx += icW; }
+    if (it.t.w) monoText(it.t.w, tx, base, fs, it.t.acc ? col : '#cfd6ff');
+  }
+}
+/* lays out (and, with draw, paints) one topic; returns its height */
+function i148Panel(E, x, y, w, fs, col, draw){
+  var lh = Math.round(fs*1.42), yy = y, ind = Math.round(fs*1.15), kvW = 0, i, j, e, L, rowH, tx;
+  i148Mono(fs);
+  for (i = 0; i < E.length; i++) if (E[i].kv) kvW = Math.max(kvW, ctx.measureText(E[i].kv[0]).width);
+  for (i = 0; i < E.length; i++){ e = E[i];
+    if (e.h){
+      if (i) yy += Math.round(fs*0.55);
+      if (draw){ glowText(e.h, x, yy + fs, fs, col, 'left', 8);
+        var hw = ctx.measureText(e.h).width; ctx.fillStyle = col; ctx.globalAlpha = 0.45;
+        ctx.fillRect(x, yy + fs*1.22, hw, Math.max(1.5, fs*0.08)); ctx.globalAlpha = 1; }
+      yy += Math.round(fs*1.75); continue;
+    }
+    if (e.kv){
+      if (draw){ monoText(e.kv[0], x + ind, yy + fs, fs, col); monoText(e.kv[1], x + ind + kvW + fs*1.2, yy + fs, fs, '#cfd6ff'); }
+      yy += lh; continue;
+    }
+    if (e.p){
+      tx = x + ind + Math.round(fs*1.9); L = i148Lines(i148Tok(e.b), x + w - tx, fs);
+      rowH = Math.max(Math.round(fs*2.0), L.length*lh);
+      if (draw){ i148Icon(e.p, x + ind + fs*0.75, yy + rowH/2 - (e.p === 'H' ? fs*0.25 : 0), fs*0.9);
+        for (j = 0; j < L.length; j++) i148Line(L[j], tx, yy + (rowH - L.length*lh)/2 + j*lh + fs, fs, col); }
+      yy += rowH + Math.round(fs*0.15); continue;
+    }
+    L = i148Lines(i148Tok(e.b), w - ind, fs);
+    if (draw){
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + fs*0.4, yy + fs*0.64, Math.max(2, fs*0.16), 0, Math.PI*2); ctx.fill();
+      for (j = 0; j < L.length; j++) i148Line(L[j], x + ind, yy + j*lh + fs, fs, col);
+    }
+    yy += L.length*lh + Math.round(fs*0.3);
+  }
+  return yy - y;
+}
+var i148Rows = [];
+function drawInfo148(){
+  overlay(0.92);
+  var tch = TOUCH, n = INFO_PAGES, i, j;
+  glowText(T('HOW_IT_WORKS'), W/2, tch ? 56 : 52, TS.SUB, '#21e6ff', 'center', 20);
+  ctx.fillStyle = 'rgba(124,58,237,.8)'; ctx.fillRect(W/2 - 160, tch ? 68 : 62, 320, 2);
+  var top = tch ? 86 : 80, bot = tch ? 476 : 452, LX = 22, LW = tch ? 214 : 204, PX = LX + LW + 16, PW = W - PX - 22;
+  var gap = 10, rh = (bot - top - gap*(n - 1))/n, col = I148_COL[infoPage];
+  i148Rows.length = 0;
+  for (i = 0; i < n; i++){
+    var ry = top + i*(rh + gap), sel = i === infoPage, c = I148_COL[i], nm = i148('T' + i), fs = tch ? 24 : 21, maxW = LW - 40, ln = [nm];
+    ctx.fillStyle = sel ? 'rgba(33,230,255,.10)' : 'rgba(10,5,22,.6)'; i148rr(LX, ry, LW, rh, 10); ctx.fill();
+    if (sel){ ctx.shadowColor = c; ctx.shadowBlur = 12; }
+    ctx.lineWidth = sel ? 2.5 : 1; ctx.strokeStyle = sel ? c : 'rgba(207,214,255,.22)'; i148rr(LX, ry, LW, rh, 10); ctx.stroke();
+    ctx.shadowBlur = 0;
+    i148Disp(fs);
+    if (ctx.measureText(nm).width > maxW && nm.indexOf(' ') > 0){       /* two lines, split nearest the middle */
+      var best = -1, bd = 1e9, k;
+      for (k = 0; k < nm.length; k++) if (nm.charAt(k) === ' ' && Math.abs(k - nm.length/2) < bd){ bd = Math.abs(k - nm.length/2); best = k; }
+      ln = [nm.slice(0, best), nm.slice(best + 1)];
+    }
+    for (;;){ i148Disp(fs); var ok = true; for (j = 0; j < ln.length; j++) if (ctx.measureText(ln[j]).width > maxW) ok = false;
+      if (ok || fs <= 11) break; fs--; }
+    var lh2 = fs*1.15, y0 = ry + rh/2 - (ln.length*lh2)/2 + fs*0.82;
+    for (j = 0; j < ln.length; j++){
+      ctx.globalAlpha = sel ? 1 : 0.62;
+      glowText(ln[j], LX + 28, y0 + j*lh2, fs, c, 'left', sel ? 12 : 0);
+      ctx.globalAlpha = 1;
+    }
+    if (sel){ ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(LX + 10, ry + rh/2 - 7); ctx.lineTo(LX + 19, ry + rh/2); ctx.lineTo(LX + 10, ry + rh/2 + 7); ctx.closePath(); ctx.fill(); }
+    i148Rows.push([LX, ry, LW, rh]);
+  }
+  ctx.fillStyle = 'rgba(10,5,22,.6)'; i148rr(PX, top, PW, bot - top, 12); ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = col; ctx.globalAlpha = 0.55; i148rr(PX, top, PW, bot - top, 12); ctx.stroke(); ctx.globalAlpha = 1;
+  var E = i148Topic(infoPage), pad = tch ? 20 : 22, fsz = tch ? Math.round(TS.LABEL*UI) : TS.BODY;
+  while (fsz > 12 && i148Panel(E, PX + pad, top + pad - 4, PW - pad*2, fsz, col, false) > bot - top - pad*2 + 4) fsz--;
+  i148Panel(E, PX + pad, top + pad - 4, PW - pad*2, fsz, col, true);
+  if (!tch) glowText(i148('NAV'), W/2, 482, TS.LABEL, '#7cff4f', 'center', 14);
+}
+function info148Key(c){   /* true = handled (a topic change) */
+  var p = infoPage;
+  if (c === 'ArrowUp' || c === 'ArrowLeft' || c === 'KeyW' || c === 'KeyA') infoPage = (infoPage + INFO_PAGES - 1) % INFO_PAGES;
+  else if (c === 'ArrowDown' || c === 'ArrowRight' || c === 'KeyS' || c === 'KeyD') infoPage = (infoPage + 1) % INFO_PAGES;
+  else if (/^Digit[1-9]$/.test(c) && +c.slice(5) <= INFO_PAGES) infoPage = +c.slice(5) - 1;
+  else return false;
+  if (infoPage !== p) uiTick135();
+  return true;
+}
+function info148Tap(x, y){
+  for (var i = 0; i < i148Rows.length; i++){ var r = i148Rows[i];
+    if (x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]){ if (infoPage !== i){ infoPage = i; uiTick135(); } return; } }
+}
+/* ---- end build 148 block ---- */
 var MAX_SHOTS  = BOLT146 ? MAX_SHOTS146 : 3;   /* build 146: 4 */
 var OD_TIME    = 11;     // overdrive: unlimited fire
 /* Two rate limits, not one. Overdrive rounds pierce and keep travelling, so
@@ -1562,7 +1784,7 @@ var STR={
     LV_STAY:'GO BACK', LV_GO:'MAIN MENU', LV_STAY_K:'ENTER', LV_GO_K:'BACKSPACE',
     PAUSE_FPS:'F \u2014 FPS METER', FPS_TAP:'TAP HERE \u2014 FPS METER', FPS_ON:'ON', FPS_OFF:'OFF',
     HAIL_CALL:'SIGNAL SENT \u2014 LOOK UP', BEAM_HOLD:'HOLD THE BEAM',
-    BEAM_SEEN:'IT SAW YOU', T_REAR:'REAR-ENDED \u2014 NO PENALTY',
+    BEAM_SEEN:'IT SAW YOU', T_REAR:'REAR-ENDED \u2014 NO PENALTY', T_SIDE147:'SIDESWIPE \u2014 NO PENALTY',
     BEAM_GONE:'IT GAVE UP', CLOCK_HELD:'CLOCK HELD',
     ZONE_IN:'ZONE', ZONE_PAY:'POINTS', MIST_TAKE:'THE MIST TAKES YOU',
     HOW_IT_WORKS:'HOW IT WORKS', INFO_BACK:'I OR ENTER \u2014 BACK',
@@ -1786,7 +2008,7 @@ var STR={
     LV_STAY:'VOLVER', LV_GO:'MEN\u00da PRINCIPAL', LV_STAY_K:'ENTER', LV_GO_K:'RETROCESO',
     PAUSE_FPS:'F \u2014 MEDIDOR DE FPS', FPS_TAP:'TOCA AQU\u00cd \u2014 MEDIDOR DE FPS', FPS_ON:'S\u00cd', FPS_OFF:'NO',
     HAIL_CALL:'SE\u00d1AL ENVIADA \u2014 MIRA ARRIBA', BEAM_HOLD:'QU\u00c9DATE EN EL HAZ',
-    BEAM_SEEN:'TE VIO', T_REAR:'GOLPE TRASERO \u2014 SIN CASTIGO',
+    BEAM_SEEN:'TE VIO', T_REAR:'GOLPE TRASERO \u2014 SIN CASTIGO', T_SIDE147:'ROCE LATERAL \u2014 SIN CASTIGO',
     BEAM_GONE:'SE RINDI\u00d3', CLOCK_HELD:'RELOJ EN PAUSA',
     ZONE_IN:'ZONA', ZONE_PAY:'PUNTOS', MIST_TAKE:'LA NIEBLA TE ATRAPA',
     HOW_IT_WORKS:'C\u00d3MO FUNCIONA', INFO_BACK:'I O ENTER \u2014 VOLVER',
@@ -2701,7 +2923,7 @@ function reset(){
   health=CH_().hp; lap=1; timeLeft=45; score=0; overtakes=0; coast=false; comboOwe=null;
   spinT=0; invT=0; shake=0; spinAng=0; bgX=0; curSlope=0; carRum=0;
   cars=[]; spawnT=0.8; msgs=[]; flash=0; hitFlash=0; pickups=[]; dinoT=0;
-  shots=0; pshots=[]; blasts=[]; odT=0; odShotN=0; fireCd=0; wrkClear141();   /* build 141 */
+  shots=0; pshots=[]; blasts=[]; odT=0; odShotN=0; fireCd=0; wrkClear141(); dr147T=0; dr147Off=0; fk147=-99;   /* build 147 */   /* build 141 */
   stkClear144();                        /* build 144 */
   dBank=0; dPot=0; drifting=false;
   ufo=null; ufoT=14; hailCool=HAIL_COOL*0.5; hailPrevZ=-1; ofrUsed=-1; ofrForget();
@@ -4032,6 +4254,7 @@ window.addEventListener('keydown', function(e){
   if (state==='garage'){ if (c==='Backspace'||c==='Delete') e.preventDefault(); garageKey(c, e.repeat); return; }   /* build 111: Backspace = back */
   if (state==='tutorial'){ if (c==='Backspace'||c==='Delete') e.preventDefault(); tutKey(c); return; }     /* build 72; 105: Backspace too */
   if (state==='info'){
+    if (INFO148 && info148Key(c)){ e.preventDefault(); return; }   /* build 148: topics */
     if (TOUCH && c==='ArrowLeft')  infoPage=(infoPage+INFO_PAGES-1)%INFO_PAGES;
     if (TOUCH && c==='ArrowRight') infoPage=(infoPage+1)%INFO_PAGES;
     if (c==='KeyI'||c==='Enter'||c==='Space'||c==='Escape'||c==='KeyP'){ state=infoFrom; uiBack135(); }
@@ -4042,7 +4265,7 @@ window.addEventListener('keydown', function(e){
   if (MAP[c]){ kbd[MAP[c]]=true; applyKeys(); }
 
   if (c==='Space' && state==='playing'){   /* build 146: one shot per press outside overdrive */
-    if (!FIRE146) fire(); else if (!e.repeat) fgPress146(4,true); else if (odT>0) fire();
+    if (!FIRE146) fire(); else if (!e.repeat) fgPress146(4,true); else if (odT>0 && !FIRE147) fire();   /* build 147: held = odKey147() */
   }
   if (c==='Enter'){
     if (state==='playing' && learn && !e.repeat) tutNextGo();   /* build 125: NEXT on a read-only step */
@@ -4753,7 +4976,7 @@ function syncPad(){
 
   if (state==='garage'){ garPadBuild(); return; }   /* build 97: the showroom's buttons */
   var defs =
-    state==='info'     ? [['\u25C0','infoPrev','nav'],['\u25B6','infoNext','nav'],
+    state==='info'     ? [[INFO148?'\u25B2':'\u25C0','infoPrev','nav'],[INFO148?'\u25BC':'\u25B6','infoNext','nav'],   /* build 148: up / down the list */
                           [T('MOB_BACK'),'back','']] :
                          [[T('MOB_BACK'),'back','']];
   defs.forEach(function(dfn){
@@ -4773,6 +4996,10 @@ cv.addEventListener('pointerdown', function(e){
   else if (state==='garage' && e){         /* build 97: tabs, chips, cards, slots... drawn on the stage */
     var gr0=cv.getBoundingClientRect();
     if (gr0.width>0 && gr0.height>0) garTap((e.clientX-gr0.left)*W/gr0.width, (e.clientY-gr0.top)*H/gr0.height);
+  }
+  else if (state==='info' && INFO148 && e){   /* build 148: tap / click a topic */
+    var ir=cv.getBoundingClientRect();
+    if (ir.width>0 && ir.height>0) info148Tap((e.clientX-ir.left)*W/ir.width, (e.clientY-ir.top)*H/ir.height);
   }
   /* build 111: the pause screen's FPS METER tap zone is gone with its line */
   else if (state==='paused' && e){            /* build 112: 5 taps on the v.NNN corner within 3 s = FPS METER (hidden) */
@@ -4874,7 +5101,7 @@ function giveBolt(src){             /* build 96: src = 'pickup' / 'drift' / 'nm'
 
 /* `rear` is true when the car was behind your anchor at the moment of
    contact — it came in through the back face of the hitbox. */
-function crash(rear){
+function crash(rear, side){   /* build 147: side = a long one's side (its own words) */
   phCrash();                      /* build 121: contact ends the slide, no exit kick */
   chain=0; chainT=0;              /* any contact breaks the chain, always */
   hitFlash=1;
@@ -4898,7 +5125,7 @@ function crash(rear){
     invT=Math.max(invT,0.9);         /* long enough for it to get through you,
                                         far too short to be a free battering ram */
     crashSfx();
-    say(T('T_REAR'),'#ffd23f',false,null,1.3);
+    say(T(side?'T_SIDE147':'T_REAR'),'#ffd23f',false,null,1.3);
     prCrash(true);                   /* build 96: a rear tap (breaks ANTENNA BALL) */
     return;                          /* no health, no clock, dPot untouched */
   }
@@ -5094,9 +5321,10 @@ function update(dt){
     var agility = (1.60 - 0.70 * spct) * grip;
     var resp = (9.5 - 5.4 * spct) * grip;
 
+    drTick147(isDrifting, dt);   /* build 147: how long this drift has been held */
     // Apply drift physics and screeching sound effect
     if (isDrifting) {
-      agility *= STEER146 ? DRIFT_AG146 : 1.85; // sharper turning radius (build 146: 1.39 x, was 1.85 x)
+      agility *= DRIFT147 ? drAg147() : (STEER146 ? DRIFT_AG146 : 1.85); // sharper turning radius (build 147: 1.25 x -> 1.5 x over 0.75 s; 146: 1.39 x; was 1.85 x)
       resp *= 1.4;     // Faster response snapping into the turn
       /* build 71: the drift rumble is on the car now (drawPlayer), not the camera */
       
@@ -5292,7 +5520,8 @@ function update(dt){
         if (nmPops.length>5) nmPops.shift();
         /* build 91: and the drift bar, by the number on screen (closeMul.toFixed(1)) */
         var nmShown=Math.round(closeMul*10)/10;
-        dBank += (NM_FILL_LO + (NM_FILL_HI-NM_FILL_LO)*(nmShown-0.5))*(BOLT146 && !learn ? NM_K146 : 1);   /* build 146: x1.3 */
+        dBank += (NM147 && !learn) ? NM_LO147 + (NM_HI147-NM_LO147)*(nmShown-0.5)   /* build 147: 4 / 8.5 / 13 % */
+               : (NM_FILL_LO + (NM_FILL_HI-NM_FILL_LO)*(nmShown-0.5))*(BOLT146 && !learn ? NM_K146 : 1);   /* build 146: x1.3 */
         while (dBank>=1){ dBank-=1; giveBolt('nm'); }
         /* the chirp comes from the side the car went by and slides down as it
            passes: a Doppler read for the one thing you cannot see happening */
@@ -5362,11 +5591,13 @@ function update(dt){
       /* dz<0 means it sits behind the anchor right now — the same sign the
          overtake test uses two dozen lines up, so "it is behind me" means
          exactly one thing in this loop. */
-      var rr138=dz<-(c.lx||0); crash(rr138);   /* build 138: on a long one only its front end at your back is the rear tap */
+      var sd147=SIDE147 && c.lx && dz<-c.lx*SIDE_BACK147 && dz>=-c.lx;   /* build 147: the front 75 % of a long one's side */
+      var rr138=dz<-(c.lx||0) || sd147; crash(rr138, sd147);   /* build 138: on a long one only its front end at your back is the rear tap */
       if (rr138 && c.lx) lvRear138(c,dz);
     }
   }
   if (fireHeld && odT>0) fire();      /* held trigger only runs in overdrive */
+  odKey147();                         /* build 147: SPACE held in overdrive, one round every 0.5 s */
   fgStep146(dt);                      /* build 146: still touching the trigger = one more a second */
 
   if (learn) tutStep(dt);               /* build 72: scripted scenes instead of random traffic */
@@ -15366,6 +15597,7 @@ var infoPage=0;
 var INFO_PAGES=4;          /* touch only; the desktop shows everything at once */
 
 function drawInfo(){
+  if (INFO148){ drawInfo148(); return; }   /* build 148: layout B */
   overlay(0.92);
   var big=TOUCH;
   glowText(T('HOW_IT_WORKS'),W/2,big?56:52,TS.SUB,'#21e6ff','center',20);
