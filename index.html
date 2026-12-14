@@ -768,7 +768,7 @@ function useWorld(){ ctx = ctxW; }
 function useTop(){ ctx = ctx2; }
 var wBlank = true;                 /* the world layer is empty (the garage covers the stage) */
 var W = 800, H = 500; // Base logical resolution
-var BUILD_NO = 148;     /* build 99: Carlos's 2nd garage notes (classic lock, bigger NEW dot, green 'changed' dot, MODS, Q / E chevrons). Bump it with every build. */
+var BUILD_NO = 151;     /* build 99: Carlos's 2nd garage notes (classic lock, bigger NEW dot, green 'changed' dot, MODS, Q / E chevrons). Bump it with every build. */
 
 /* ------------------------------------------------------------------
    TYPE SCALE  (2026-09-04)
@@ -995,7 +995,7 @@ function odKey147(){   /* main loop: SPACE held in overdrive */
    bolt / heart / dino pickup drawn inline. The text shrinks a step at a time until a topic fits its panel.
    INFO148 false = 147's screen. */
 var INFO148 = true;
-var I148_COL = ['#21e6ff', '#7cff4f', '#b06cff', '#ff2fbe'];
+var I148_COL = ['#21e6ff', '#7cff4f', '#b06cff', '#ff2fbe', '#ffd23f'];   /* 149: + YOUR SAVE */
 var I148 = {
   en: { T0:'CONTROLS', T1:'DRIVING', T2:'POWER UPS', T3:'MODES & GARAGE',
         NAV:'↑ ↓  TOPIC      I OR ENTER — BACK',
@@ -1030,8 +1030,9 @@ var I148 = {
         GA:'GARAJE', A1:'Desbloquea pinturas y piezas jugando.', A2:'El garaje se abre desde el título o al terminar.',
         A3:'Tu progreso se guarda en este navegador.', A3N:'Aquí no se puede guardar: nada queda guardado.' }
 };
-function i148(k){ var t = I148[lang] || I148.en; return t[k] !== undefined ? t[k] : I148.en[k]; }
+function i148(k){ if (k === 'T4') return s149('T4'); var t = I148[lang] || I148.en; return t[k] !== undefined ? t[k] : I148.en[k]; }
 function i148Topic(n){
+  if (n === 4) return svTopic149();   /* build 149: YOUR SAVE */
   if (n === 0) return TOUCH ? [{h:i148('PH')}, {p:'W', b:i148('P1')}, {p:'g', b:i148('PG')}, {p:'k', b:i148('PK')},
                               {p:'d', b:i148('PD')}, {p:'B', b:i148('PB')}]   /* his 12-11 list: the phone's own controls */
     : [{h:i148('KB')}, {kv:i148('K1')}, {kv:i148('K2')}, {kv:i148('K3')}, {kv:i148('K4')},
@@ -1101,6 +1102,7 @@ function i148Panel(E, x, y, w, fs, col, draw){
   i148Mono(fs);
   for (i = 0; i < E.length; i++) if (E[i].kv) kvW = Math.max(kvW, ctx.measureText(E[i].kv[0]).width);
   for (i = 0; i < E.length; i++){ e = E[i];
+    if (e.bt){ yy += Math.round(fs*0.4); yy += svBtns149(x, yy, w, fs, draw); continue; }   /* build 149 */
     if (e.h){
       if (i) yy += Math.round(fs*0.55);
       if (draw){ glowText(e.h, x, yy + fs, fs, col, 'left', 8);
@@ -1121,7 +1123,7 @@ function i148Panel(E, x, y, w, fs, col, draw){
     }
     L = i148Lines(i148Tok(e.b), w - ind, fs);
     if (draw){
-      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + fs*0.4, yy + fs*0.64, Math.max(2, fs*0.16), 0, Math.PI*2); ctx.fill();
+      if (!e.nb){ ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + fs*0.4, yy + fs*0.64, Math.max(2, fs*0.16), 0, Math.PI*2); ctx.fill(); }   /* 149: nb = no dot */
       for (j = 0; j < L.length; j++) i148Line(L[j], x + ind, yy + j*lh + fs, fs, col);
     }
     yy += L.length*lh + Math.round(fs*0.3);
@@ -1169,6 +1171,7 @@ function drawInfo148(){
 }
 function info148Key(c){   /* true = handled (a topic change) */
   var p = infoPage;
+  if (SV149 && infoPage === 4 && (c === 'KeyS' || c === 'KeyR')){ svOpen149(c === 'KeyS' ? 'bk' : 'rs'); return true; }   /* build 149 */
   if (c === 'ArrowUp' || c === 'ArrowLeft' || c === 'KeyW' || c === 'KeyA') infoPage = (infoPage + INFO_PAGES - 1) % INFO_PAGES;
   else if (c === 'ArrowDown' || c === 'ArrowRight' || c === 'KeyS' || c === 'KeyD') infoPage = (infoPage + 1) % INFO_PAGES;
   else if (/^Digit[1-9]$/.test(c) && +c.slice(5) <= INFO_PAGES) infoPage = +c.slice(5) - 1;
@@ -1177,10 +1180,434 @@ function info148Key(c){   /* true = handled (a topic change) */
   return true;
 }
 function info148Tap(x, y){
+  if (SV149 && infoPage === 4 && svTap149(x, y)) return;   /* build 149 */
   for (var i = 0; i < i148Rows.length; i++){ var r = i148Rows[i];
     if (x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]){ if (infoPage !== i){ infoPage = i; uiTick135(); } return; } }
 }
 /* ---- end build 148 block ---- */
+/* ---- build 149 (Carlos 12-12): SOUND menu, YOUR SAVE backup, clickable title modes ------------------------------
+   1. SOUND (SND149). A screen like HOW IT WORKS: MUSIC and EFFECTS, each a 10-step bar + a MUTE button. M (desktop) or the
+      SOUND tile (phone) opens it on the title, pause and game over; in a race M is a quick ALL OFF / back on (his pick).
+      The audio graph gets a music bus and an effects bus in front of the master (level 10 = the old mix exactly). The
+      reverb is the music's (its tail follows the music bar); the ice-cream jingle is an effect (his pick).
+   2. YOUR SAVE (SV149). A 5th HOW IT WORKS topic: what the save holds + BACK UP (S) and RESTORE (R, the title only).
+      Both open a dialog over the game (#svRep, built on first use like the FPS REPORT): the backup = a long code
+      (VL1.<base64>.<checksum>) to copy, or a .txt file; the restore = paste the code or load the file, compare, confirm
+      twice; the old save is kept one step back (UNDO LAST RESTORE), then the page reloads clean. A hand-edited code is
+      refused. Also: B in the garage (+ a button) opens the backup; a one-time game over line after the first unlock.
+   3. Title modes (MODE149): click / tap TIMED RUN or ROAD TRIP to pick it; the picked one (tapped again) starts the run;
+      anywhere else starts the run as before. On the phone the hit boxes reach past the drawn pill.
+   SND149 / SV149 / MODE149 false = 148. */
+var SND149 = true, SV149 = true, MODE149 = true;
+var S149 = {
+  en: { SND:'SOUND', MUS:'MUSIC', FX:'EFFECTS', MUTE:'MUTE', MUTED:'MUTED',
+        NAV:'↑ ↓  PICK     ← →  VOLUME     SPACE  MUTE     M OR ENTER — BACK',
+        TAPH:'Tap or slide a bar to set it.',
+        T4:'YOUR SAVE', SVH:'WHAT IS SAVED',
+        SV1:'Your best score, garage unlocks and saved builds live only in this browser.',
+        SV2:'Clearing site data, or a new browser or device, starts you from zero.',
+        SV3:'A backup brings it all back, or moves it to another device.',
+        SVN:'BEST ^%b^ · UNLOCKED ^%u / %n^ · BUILDS ^%s / 3^',
+        BK:'BACK UP', RS:'RESTORE', RSX:'RESTORE: FROM THE TITLE', RSN:'RESTORE: SAVING IS BLOCKED HERE',
+        D_BKH:'BACK UP YOUR SAVE', D_BKS:'Copy the code or save the file. Keep it in your notes, email or files.',
+        D_RSH:'RESTORE A BACKUP', D_RSS:'Paste your backup code here, or load the .txt file.',
+        COPY:'COPY', COPIED:'COPIED', NOCOPY:'SELECTED: COPY BY HAND', SAVE:'SAVE .TXT', SAVEF:'SAVE FILE', SAVED:'SAVED',
+        SHARE:'SHARE', LOAD:'LOAD FILE', GO:'RESTORE', SURE:'SURE? RESTORE', UNDO:'UNDO LAST RESTORE', USURE:'SURE? UNDO', BACK:'BACK',
+        BAD:'That is not a Vapor Lane backup code.', EDIT:'This code was changed or cut short: it can’t be used.',
+        NOW:'NOW', NEW:'BACKUP', ROW:'best %b · unlocked %u / %n · builds %s / 3',
+        DONE:'SAVE RESTORED', UNDONE:'RESTORE UNDONE',
+        TIP:'NEW UNLOCK! BACK IT UP: HOW IT WORKS › YOUR SAVE', TIPT:'NEW UNLOCK! BACK IT UP: INFO › YOUR SAVE',
+        GBK:'BACKUP',
+        FILE1:'VAPOR LANE — SAVE BACKUP', FILE2:'Made with build %v on %d', FILE4:'To restore: HOW IT WORKS > YOUR SAVE > RESTORE (from the title), then paste the code or load this file.' },
+  es: { SND:'SONIDO', MUS:'MÚSICA', FX:'EFECTOS', MUTE:'SILENCIAR', MUTED:'SILENCIADO',
+        NAV:'↑ ↓  ELEGIR     ← →  VOLUMEN     ESPACIO  SILENCIAR     M O ENTER — VOLVER',
+        TAPH:'Toca o desliza una barra para ajustarla.',
+        T4:'TU PARTIDA', SVH:'LO QUE SE GUARDA',
+        SV1:'Tu récord, lo desbloqueado en el garaje y tus carros guardados viven solo en este navegador.',
+        SV2:'Si borras los datos del sitio, o cambias de navegador o de dispositivo, empiezas de cero.',
+        SV3:'Una copia de seguridad lo recupera todo, o lo pasa a otro dispositivo.',
+        SVN:'RÉCORD ^%b^ · DESBLOQUEADO ^%u / %n^ · CARROS ^%s / 3^',
+        BK:'GUARDAR COPIA', RS:'RESTAURAR', RSX:'RESTAURAR: DESDE EL TÍTULO', RSN:'RESTAURAR: AQUÍ NO SE PUEDE GUARDAR',
+        D_BKH:'COPIA DE TU PARTIDA', D_BKS:'Copia el código o guarda el archivo. Guárdalo en tus notas, correo o archivos.',
+        D_RSH:'RESTAURAR UNA COPIA', D_RSS:'Pega aquí tu código, o carga el archivo .txt.',
+        COPY:'COPIAR', COPIED:'COPIADO', NOCOPY:'SELECCIONADO: COPIA A MANO', SAVE:'GUARDAR .TXT', SAVEF:'GUARDAR ARCHIVO', SAVED:'GUARDADO',
+        SHARE:'COMPARTIR', LOAD:'CARGAR ARCHIVO', GO:'RESTAURAR', SURE:'¿SEGURO? RESTAURAR', UNDO:'DESHACER LA ÚLTIMA', USURE:'¿SEGURO? DESHACER', BACK:'VOLVER',
+        BAD:'Eso no es un código de copia de Vapor Lane.', EDIT:'Este código fue cambiado o está incompleto: no se puede usar.',
+        NOW:'AHORA', NEW:'COPIA', ROW:'récord %b · desbloqueado %u / %n · carros %s / 3',
+        DONE:'PARTIDA RESTAURADA', UNDONE:'RESTAURACIÓN DESHECHA',
+        TIP:'¡NUEVO DESBLOQUEO! GUARDA UNA COPIA: CÓMO FUNCIONA › TU PARTIDA', TIPT:'¡NUEVO DESBLOQUEO! GUARDA UNA COPIA: INFO › TU PARTIDA',
+        GBK:'COPIA',
+        FILE1:'VAPOR LANE — COPIA DE TU PARTIDA', FILE2:'Hecha con la versión %v el %d', FILE4:'Para restaurar: CÓMO FUNCIONA > TU PARTIDA > RESTAURAR (desde el título), y pega el código o carga este archivo.' }
+};
+function s149(k){ var t = S149[lang] || S149.en; return t[k] !== undefined ? t[k] : S149.en[k]; }
+
+/* ---- 1. SOUND ---- */
+var musLvl149 = 10, fxLvl149 = 10, musMute149 = false, fxMute149 = false, qm149 = null;
+var sndRow149 = 0, sndFrom149 = 'title', sndRects149 = [], sndDrag149 = -1;
+function sndGain149(l, m){ return m ? 0 : Math.pow(Math.max(0, Math.min(10, l))/10, 2); }
+function sndSync149(){
+  muted   = fxMute149 || fxLvl149 <= 0;
+  musicOn = !(musMute149 || musLvl149 <= 0);
+  audioMode = (!muted && musicOn) ? AUD_ALL : (muted && musicOn) ? AUD_NOSFX : (!muted && !musicOn) ? AUD_NOMUSIC : AUD_NONE;
+  if (A && A.mub && A.fxb){
+    try{ A.mub.gain.setTargetAtTime(sndGain149(musLvl149, musMute149), A.ctx.currentTime, 0.03);
+         A.fxb.gain.setTargetAtTime(sndGain149(fxLvl149, fxMute149), A.ctx.currentTime, 0.03); }catch(_){}
+  }
+  padState = null;
+}
+function sndLoad149(a){   /* the save's snd = [music, effects, music muted, effects muted]; older saves: the old 4-way mode */
+  if (Array.isArray(a) && a.length >= 4){
+    var m = parseInt(a[0], 10), f = parseInt(a[1], 10);
+    musLvl149 = (isFinite(m) && m >= 0 && m <= 10) ? m : 10; fxLvl149 = (isFinite(f) && f >= 0 && f <= 10) ? f : 10;
+    musMute149 = !!a[2]; fxMute149 = !!a[3];
+  } else {
+    musLvl149 = 10; fxLvl149 = 10;
+    musMute149 = (audioMode === AUD_NOMUSIC || audioMode === AUD_NONE);
+    fxMute149  = (audioMode === AUD_NOSFX   || audioMode === AUD_NONE);
+  }
+}
+function sndQuick149(){   /* M in a race: everything off, or back to how it was */
+  var audible = !(musMute149 || musLvl149 <= 0) || !(fxMute149 || fxLvl149 <= 0);
+  if (audible){ qm149 = [musMute149, fxMute149]; musMute149 = true; fxMute149 = true; }
+  else {
+    if (qm149 && !(qm149[0] && qm149[1])){ musMute149 = qm149[0]; fxMute149 = qm149[1]; }
+    else { musMute149 = false; fxMute149 = false; }
+    if (musLvl149 <= 0 && fxLvl149 <= 0){ musLvl149 = 10; fxLvl149 = 10; }
+    qm149 = null;
+  }
+  sndSync149();
+  say(T(muted && !musicOn ? 'T_SOUND_OFF' : 'T_SOUND_ON'), '#21e6ff');
+  saveGame();
+}
+function sndOpen149(){ if (!SLAB_ST[state]) return; sndFrom149 = state; sndRow149 = 0; state = 'sound'; uiTick135(); }
+function sndClose149(){ state = sndFrom149; sndDrag149 = -1; uiBack135(); saveGame(); }
+function sndSet149(row, l, tick){
+  l = Math.max(0, Math.min(10, l|0));
+  if (row === 0){ if (l === musLvl149 && !musMute149) return; musLvl149 = l; if (l > 0) musMute149 = false; }
+  else { if (l === fxLvl149 && !fxMute149) return; fxLvl149 = l; if (l > 0) fxMute149 = false; }
+  qm149 = null; sndSync149();
+  if (row === 1 && tick) uiTick135();   /* hear the effects level; the music is playing under the menu */
+}
+function sndMute149(row){
+  if (row === 0) musMute149 = !musMute149; else fxMute149 = !fxMute149;
+  if (row === 0 && !musMute149 && musLvl149 <= 0) musLvl149 = 5;
+  if (row === 1 && !fxMute149 && fxLvl149 <= 0) fxLvl149 = 5;
+  qm149 = null; sndSync149();
+  uiTick135();
+}
+function sndKey149(c){
+  if (c === 'ArrowUp' || c === 'KeyW' || c === 'ArrowDown' || c === 'KeyS'){ sndRow149 = 1 - sndRow149; uiTick135(); return; }
+  if (c === 'ArrowLeft' || c === 'KeyA'){ sndSet149(sndRow149, (sndRow149 ? fxLvl149 : musLvl149) - 1, true); return; }
+  if (c === 'ArrowRight' || c === 'KeyD'){ sndSet149(sndRow149, (sndRow149 ? fxLvl149 : musLvl149) + 1, true); return; }
+  if (c === 'Space' || c === 'KeyX'){ sndMute149(sndRow149); return; }
+  if (c === 'KeyM' || c === 'Enter' || c === 'Escape' || c === 'Backspace' || c === 'Delete' || c === 'KeyP') sndClose149();
+}
+function sndXY149(e){ var r = cv.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return null;
+  return [(e.clientX - r.left)*W/r.width, (e.clientY - r.top)*H/r.height]; }
+function sndTap149(x, y){
+  for (var i = 0; i < sndRects149.length; i++){ var q = sndRects149[i];
+    if (x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h){
+      sndRow149 = q.row;
+      if (q.k === 'm'){ sndMute149(q.row); return; }
+      sndDrag149 = q.row; sndSet149(q.row, Math.round((x - q.bx)/q.bw*10), true); return;
+    } }
+}
+function sndIcon149(cx, cy, s, col, off){   /* a speaker; waves when on, a cross when muted */
+  ctx.save(); ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, s*0.12); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - s*0.55, cy - s*0.2); ctx.lineTo(cx - s*0.3, cy - s*0.2); ctx.lineTo(cx, cy - s*0.48);
+  ctx.lineTo(cx, cy + s*0.48); ctx.lineTo(cx - s*0.3, cy + s*0.2); ctx.lineTo(cx - s*0.55, cy + s*0.2); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  if (off){ ctx.moveTo(cx + s*0.18, cy - s*0.22); ctx.lineTo(cx + s*0.6, cy + s*0.22); ctx.moveTo(cx + s*0.6, cy - s*0.22); ctx.lineTo(cx + s*0.18, cy + s*0.22); }
+  else { ctx.arc(cx + s*0.05, cy, s*0.28, -0.85, 0.85); ctx.moveTo(cx + s*0.05 + s*0.5*Math.cos(-0.85), cy + s*0.5*Math.sin(-0.85)); ctx.arc(cx + s*0.05, cy, s*0.5, -0.85, 0.85); }
+  ctx.stroke(); ctx.restore();
+}
+function sndDraw149(){
+  overlay(0.92);
+  var tch = TOUCH, i, k;
+  glowText(s149('SND'), W/2, tch ? 56 : 52, TS.SUB, '#21e6ff', 'center', 20);
+  ctx.fillStyle = 'rgba(124,58,237,.8)'; ctx.fillRect(W/2 - 160, tch ? 68 : 62, 320, 2);
+  var PX = tch ? 70 : 120, PW = W - PX*2, top = tch ? 92 : 96, rowH = tch ? 150 : 140, gap = 16;
+  sndRects149.length = 0;
+  for (i = 0; i < 2; i++){
+    var y = top + i*(rowH + gap), sel = (i === sndRow149) && !tch, col = i ? '#ff2fbe' : '#21e6ff';
+    var lvl = i ? fxLvl149 : musLvl149, mu = i ? fxMute149 : musMute149, on = !mu && lvl > 0;
+    ctx.fillStyle = sel ? 'rgba(33,230,255,.08)' : 'rgba(10,5,22,.6)'; i148rr(PX, y, PW, rowH, 12); ctx.fill();
+    if (sel){ ctx.shadowColor = col; ctx.shadowBlur = hb(12); }
+    ctx.lineWidth = sel ? 2.5 : 1.2; ctx.strokeStyle = sel ? col : 'rgba(207,214,255,.25)'; i148rr(PX, y, PW, rowH, 12); ctx.stroke(); ctx.shadowBlur = 0;
+    if (sel){ ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(PX + 12, y + 28); ctx.lineTo(PX + 22, y + 36); ctx.lineTo(PX + 12, y + 44); ctx.closePath(); ctx.fill(); }
+    var fsL = tch ? 30 : 26, lx = PX + (tch ? 26 : 32);
+    glowText(s149(i ? 'FX' : 'MUS'), lx, y + 26 + fsL*0.8, fsL, col, 'left', 12, '900');
+    var pct = (lvl*10) + ' %';
+    monoText(mu ? s149('MUTED') : pct, PX + PW - (tch ? 26 : 30), y + 26 + fsL*0.8, tch ? 24 : 20, mu ? '#ff8fa3' : '#ffffff', 'right');
+    /* the bar: 10 steps */
+    var mbW = tch ? 170 : 150, mbH = tch ? 60 : 50, bx = lx, bw = PW - (bx - PX) - mbW - (tch ? 52 : 56), by = y + rowH - mbH - (tch ? 18 : 20), bh = mbH;
+    var sg = 5, sw = (bw - sg*9)/10;
+    for (k = 0; k < 10; k++){
+      var sx = bx + k*(sw + sg), lit = k < lvl;
+      ctx.globalAlpha = mu ? 0.35 : 1;
+      ctx.fillStyle = lit ? col : 'rgba(255,255,255,.10)';
+      if (lit && !mu){ ctx.shadowColor = col; ctx.shadowBlur = hb(8); }
+      i148rr(sx, by + bh*(0.55 - 0.055*k)*0.6, sw, bh - bh*(0.55 - 0.055*k)*0.6, 4); ctx.fill(); ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+    sndRects149.push({ k:'b', row:i, x:bx - 18, y:by - (tch ? 26 : 12), w:bw + 36, h:bh + (tch ? 40 : 22), bx:bx, bw:bw });
+    /* MUTE button */
+    var mx = PX + PW - mbW - (tch ? 22 : 26), my = by;
+    ctx.fillStyle = mu ? 'rgba(255,77,109,.22)' : 'rgba(33,230,255,.08)'; i148rr(mx, my, mbW, mbH, 10); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = mu ? '#ff4d6d' : 'rgba(207,214,255,.55)'; i148rr(mx, my, mbW, mbH, 10); ctx.stroke();
+    var bf = tch ? 17 : 15, tw; i148Mono(bf); tw = ctx.measureText(s149(mu ? 'MUTED' : 'MUTE')).width;
+    while (tw + bf*2.1 > mbW - 14 && bf > 10){ bf--; i148Mono(bf); tw = ctx.measureText(s149(mu ? 'MUTED' : 'MUTE')).width; }
+    var gx = mx + (mbW - (tw + bf*1.9))/2;
+    sndIcon149(gx + bf*0.6, my + mbH/2, bf*1.25, mu ? '#ff8fa3' : '#cfd6ff', mu);
+    monoText(s149(mu ? 'MUTED' : 'MUTE'), gx + bf*1.9, my + mbH/2 + bf*0.36, bf, mu ? '#ff8fa3' : '#cfd6ff', 'left');
+    sndRects149.push({ k:'m', row:i, x:mx - 8, y:my - (tch ? 16 : 6), w:mbW + 16, h:mbH + (tch ? 32 : 12) });
+    if (!on && !mu) { /* level 0: the bar says it */ }
+  }
+  if (tch) monoText(s149('TAPH'), W/2, top + 2*rowH + gap + 34, Math.round(TS.LABEL*UI*0.8), '#8a7ec4', 'center');
+  else glowText(s149('NAV'), W/2, 482, TS.LABEL, '#7cff4f', 'center', 14);
+}
+
+/* ---- 2. YOUR SAVE ---- */
+var SV_PREV149 = '.prev', SV_MSG149 = 'vaporlane.svmsg';
+var svLock149 = false, svTip149 = false, svTipNow149 = false, svUp149 = false, svMode149 = '', svCode149 = '', svArm149 = 0, svArmT149 = 0, svT0 = 0;
+var svRects149 = [];
+function svFnv149(s){ var h = 0x811c9dc5, i; for (i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8); }
+function svB64e149(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function svB64d149(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }
+function svTutObj149(){ try{ var t = store ? JSON.parse(store.getItem(TUT_KEY) || 'null') : null; if (t && typeof t === 'object') return t; }catch(_){}
+  return { v:1, seen:tutSeen?1:0, done:tutDone?1:0, skill:tutSkilled?1:0, dr:Math.round((bhDrift||0)*10)/10, bh:bhShown||0 }; }
+function svMake149(){
+  var p = JSON.stringify({ v:1, b:BUILD_NO, s:saveObj149(), t:svTutObj149() }), b = svB64e149(p);
+  return 'VL1.' + b + '.' + svFnv149(b);
+}
+function svRead149(txt){   /* -> {s, t} or {err} */
+  var m = /VL1\.([A-Za-z0-9_-]+)\.([0-9a-fA-F]{8})/.exec(String(txt || '').replace(/\s+/g, ''));
+  if (!m) return { err:'BAD' };
+  if (svFnv149(m[1]) !== m[2].toLowerCase()) return { err:'EDIT' };
+  var o; try{ o = JSON.parse(svB64d149(m[1])); }catch(_){ return { err:'EDIT' }; }
+  if (!o || typeof o !== 'object' || !o.s || typeof o.s !== 'object') return { err:'EDIT' };
+  return { s:o.s, t:(o.t && typeof o.t === 'object') ? o.t : null };
+}
+function svSum149(d){   /* best, unlocks, builds of a save object */
+  var u = 0, n = 0, i;
+  if (d && d.pr && Array.isArray(d.pr.got))
+    for (i = 0; i < d.pr.got.length; i++){ var g = String(d.pr.got[i]).split(':'); if (g.length === 2 && prRuleFor(g[0], g[1])) u++; }
+  if (d && d.gs && Array.isArray(d.gs.s)) for (i = 0; i < 3; i++) if (d.gs.s[i]) n++;
+  return { b:Math.max(0, parseInt(d && d.best, 10) || 0), u:u, n:PR_RULES.length, s:n };
+}
+function svFill149(t, q){ return t.replace('%b', prFmt(q.b)).replace('%u', q.u).replace('%n', q.n).replace('%s', q.s); }
+function svCanRestore149(){ return saveOK && infoFrom === 'title'; }
+function svCss149(){
+  if (el('svRep')) return;
+  var st = document.createElement('style');
+  st.textContent = [
+    '#svRep{ display:none; position:fixed; inset:0; z-index:86; align-items:center; justify-content:center; background:rgba(5,2,14,.78); font-family:"Arial Black","VL Display","Segoe UI",Impact,system-ui,sans-serif }',
+    '#svRep.on{ display:flex }',
+    '#svRep .bBox{ box-sizing:border-box; width:min(96vw,860px); max-height:min(96vh,96svh,640px); display:flex; flex-direction:column; padding:.6em .8em .7em; border-radius:12px; font-size:clamp(11px,2.4vmin,18px); background:rgba(8,4,18,.97); border:2px solid #ffd23f; box-shadow:0 0 22px rgba(255,210,63,.3), inset 0 0 0 1px rgba(255,255,255,.12) }',
+    '#svRep .bHead{ font-size:1.3em; color:#ffd23f; letter-spacing:.03em; text-shadow:0 0 10px rgba(255,210,63,.45) }',
+    '#svRep .bSub{ font:700 .78em/1.35 ui-monospace,Menlo,"Courier New",monospace; color:#cfd6ff; margin:.25em 0 .45em; white-space:pre-line }',
+    '#svRep .bSub.err{ color:#ff8fa3 } #svRep .bSub.ok{ color:#7cff4f }',
+    '#svRep textarea{ flex:1; min-height:6.5em; resize:none; margin:0; box-sizing:border-box; width:100%; font:500 clamp(10px,1.7vmin,13px)/1.35 ui-monospace,Menlo,"Courier New",monospace; color:#eaf0ff; background:rgba(0,0,0,.4); border:1px solid rgba(207,214,255,.25); border-radius:8px; padding:.5em .6em; word-break:break-all; -webkit-user-select:text; user-select:text }',
+    '#svRep .bBtns{ display:flex; gap:.6em; justify-content:center; flex-wrap:wrap; margin-top:.55em; -webkit-user-select:none; user-select:none }',
+    '#svRep button{ cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:.25em; min-width:7em; touch-action:manipulation; font:800 .85em ui-monospace,Menlo,"Courier New",monospace; letter-spacing:.06em; border-radius:9px; padding:.55em .9em; color:#eaf6ff; background:rgba(33,230,255,.12); border:2px solid #21e6ff }',
+    '#svRep button .k{ font-size:.68em; letter-spacing:.12em; opacity:.8 } #svRep button .k:empty{ display:none }',
+    '#svRep button.go{ color:#071a02; background:#7cff4f; border-color:#7cff4f } #svRep button.go.dim{ opacity:.35 }',
+    '#svRep button.un{ color:#ff8fa3; background:rgba(255,77,109,.08); border-color:#ff4d6d }',
+    '#svRep button.bk{ color:#ffd23f; background:rgba(255,210,63,.1); border-color:#ffd23f }',
+    '#svRep button[hidden]{ display:none }',
+    'body.touch #svRep button .k{ display:none }'
+  ].join('\n');
+  document.head.appendChild(st);
+  var d = document.createElement('div'); d.id = 'svRep'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = '<div class="bBox"><div class="bHead"></div><div class="bSub"></div><textarea spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>'
+    + '<input type="file" accept=".txt,text/plain" hidden>'
+    + '<div class="bBtns"><button type="button" class="b1"><span class="t"></span><span class="k"></span></button>'
+    + '<button type="button" class="b2"><span class="t"></span><span class="k"></span></button>'
+    + '<button type="button" class="un"><span class="t"></span><span class="k"></span></button>'
+    + '<button type="button" class="bk"><span class="t"></span><span class="k"></span></button></div></div>';
+  document.body.appendChild(d);
+  leaveBtn(d.querySelector('button.b1'), function(){ svMode149 === 'bk' ? svCopy149() : svPick149(); });
+  leaveBtn(d.querySelector('button.b2'), function(){ svMode149 === 'bk' ? svFile149() : svGo149(); });
+  leaveBtn(d.querySelector('button.un'), svUndo149);
+  leaveBtn(d.querySelector('button.bk'), svClose149);
+  var fi = d.querySelector('input[type=file]');
+  fi.addEventListener('change', function(){
+    var f = fi.files && fi.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function(){ d.querySelector('textarea').value = String(r.result || ''); fi.value = ''; svCheck149(); };
+    r.readAsText(f);
+  });
+  d.querySelector('textarea').addEventListener('input', function(){ if (svMode149 === 'rs'){ svArm149 = 0; svCheck149(true); } });
+}
+function svBtn149(cl, t, k, hide){ var b = el('svRep').querySelector('button.' + cl); b.hidden = !!hide;
+  b.querySelector('.t').textContent = t; b.querySelector('.k').textContent = k || ''; return b; }
+function svSub149(t, cls){ var s = el('svRep').querySelector('.bSub'); s.textContent = t; s.className = 'bSub' + (cls ? ' ' + cls : ''); }
+function svPrev149(){ try{ return !!(store && store.getItem(SAVE_KEY + SV_PREV149)); }catch(_){ return false; } }
+function svLabels149(){
+  var d = el('svRep'); if (!d) return;
+  var bk = svMode149 === 'bk';
+  d.querySelector('.bHead').textContent = s149(bk ? 'D_BKH' : 'D_RSH');
+  svBtn149('b1', s149(bk ? 'COPY' : 'LOAD'), bk ? 'C' : 'F');
+  svBtn149('b2', bk ? s149(TOUCH ? (navigator.share ? 'SHARE' : 'SAVEF') : 'SAVE') : s149(svArm149 ? 'SURE' : 'GO'), bk ? 'S' : 'ENTER');
+  el('svRep').querySelector('button.b2').classList.toggle('go', !bk && svArm149 === 1);
+  svBtn149('un', s149(svArm149 === 2 ? 'USURE' : 'UNDO'), 'U', bk || !svPrev149());
+  svBtn149('bk', s149('BACK'), 'ESC');
+}
+function svOpen149(m){
+  if (!SV149) return;
+  if (m === 'rs' && !svCanRestore149()){ blip(220, 0.08, 'square', 0.08); return; }
+  svCss149();
+  var d = el('svRep'), ta = d.querySelector('textarea');
+  svMode149 = m; svArm149 = 0; svUp149 = true; svT0 = performance.now();
+  if (m === 'bk'){
+    svCode149 = svMake149(); ta.value = svCode149; ta.readOnly = true;
+    svSub149(s149('D_BKS') + '\n' + svFill149(s149('ROW'), svSum149(saveObj149())));
+  } else { ta.value = ''; ta.readOnly = false; svSub149(s149('D_RSS')); }
+  svLabels149(); d.classList.add('on'); d.querySelectorAll('button').forEach(function(x){ x._arm = 0; });
+  uiTick135(); padState = null;
+  if (m === 'rs' && !TOUCH){ try{ ta.focus(); }catch(_){} }
+}
+function svClose149(){ svUp149 = false; svArm149 = 0; var d = el('svRep'); if (d){ d.classList.remove('on'); try{ d.querySelector('textarea').blur(); }catch(_){} }
+  uiBack135(); padState = null; }
+function svFlash149(cl, key){ var d = el('svRep'); if (!d) return; d.querySelector('button.' + cl + ' .t').textContent = s149(key);
+  setTimeout(function(){ if (svUp149) svLabels149(); }, 1600); }
+function svCopy149(){
+  var txt = svCode149, ta = el('svRep').querySelector('textarea');
+  function hand(){
+    var ok = false; try{ ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); ok = document.execCommand('copy'); }catch(_){}
+    svFlash149('b1', ok ? 'COPIED' : 'NOCOPY');
+  }
+  try{ if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext){
+    navigator.clipboard.writeText(txt).then(function(){ svFlash149('b1', 'COPIED'); }, hand); return; } }catch(_){}
+  hand();
+}
+function svFileText149(){
+  var d = new Date(), two = function(v){ return ('0' + v).slice(-2); }, day = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  return { name:'vapor-lane-save-' + day.replace(/-/g, '') + '.txt',
+           txt:[s149('FILE1'), s149('FILE2').replace('%v', BUILD_NO).replace('%d', day), svFill149(s149('ROW'), svSum149(saveObj149())), s149('FILE4'), '', svCode149, ''].join('\n') };
+}
+function svFile149(){
+  if (performance.now() - svT0 < 400) return;   /* a held / doubled S that opened the dialog does not also save */
+  var f = svFileText149();
+  if (TOUCH && navigator.share){
+    try{
+      var file = (typeof File === 'function') ? new File([f.txt], f.name, { type:'text/plain' }) : null;
+      var data = (file && navigator.canShare && navigator.canShare({ files:[file] })) ? { files:[file], title:f.name } : { title:f.name, text:f.txt };
+      navigator.share(data).then(function(){ svFlash149('b2', 'SAVED'); }, function(){});
+      return;
+    }catch(_){}
+  }
+  try{
+    var u = URL.createObjectURL(new Blob([f.txt], { type:'text/plain' })), a = document.createElement('a');
+    a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+    svFlash149('b2', 'SAVED');
+  }catch(_){}
+}
+function svPick149(){ var fi = el('svRep').querySelector('input[type=file]'); try{ fi.click(); }catch(_){} }
+function svCheck149(quiet){   /* reads the box; shows NOW vs BACKUP; true = a good code */
+  var ta = el('svRep').querySelector('textarea'), v = ta.value;
+  if (!/\S/.test(v)){ svSub149(s149('D_RSS')); svLabels149(); return false; }
+  var r = svRead149(v);
+  if (r.err){ if (!quiet || v.length > 40) svSub149(s149(r.err), 'err'); else svSub149(s149('D_RSS')); svLabels149(); return false; }
+  svSub149(s149('NOW') + ':    ' + svFill149(s149('ROW'), svSum149(saveObj149())) + '\n' + s149('NEW') + ': ' + svFill149(s149('ROW'), svSum149(r.s)), 'ok');
+  svLabels149(); return r;
+}
+function svWrite149(sObj, tObj, msg){   /* writes the save, keeps the old one back, reloads the page clean */
+  try{
+    var cur = store.getItem(SAVE_KEY), curT = store.getItem(TUT_KEY);
+    if (cur) store.setItem(SAVE_KEY + SV_PREV149, cur); else store.removeItem(SAVE_KEY + SV_PREV149);
+    if (curT) store.setItem(TUT_KEY + SV_PREV149, curT); else store.removeItem(TUT_KEY + SV_PREV149);
+    store.setItem(SAVE_KEY, typeof sObj === 'string' ? sObj : JSON.stringify(sObj));
+    if (tObj) store.setItem(TUT_KEY, typeof tObj === 'string' ? tObj : JSON.stringify(tObj));
+    store.setItem(SV_MSG149, msg);
+  }catch(_){ svSub149(s149('RSN'), 'err'); return; }
+  svLock149 = true;              /* nothing in memory may write over it on the way out */
+  setTimeout(function(){ try{ location.reload(); }catch(_){} }, 60);
+}
+function svGo149(){
+  if (!svCanRestore149()) return;
+  var r = svCheck149(false); if (!r) return;
+  if (svArm149 !== 1){ svArm149 = 1; svArmT149 = performance.now(); svLabels149(); uiTick135(); return; }
+  svWrite149(r.s, r.t, 'r');
+}
+function svUndo149(){
+  if (!svCanRestore149() || !svPrev149()) return;
+  if (svArm149 !== 2){ svArm149 = 2; svLabels149(); uiTick135(); return; }
+  var p, pt; try{ p = store.getItem(SAVE_KEY + SV_PREV149); pt = store.getItem(TUT_KEY + SV_PREV149); }catch(_){ return; }
+  if (!p) return;
+  svWrite149(p, pt, 'u');
+}
+function svKey149(e){
+  var c = e.code, inBox = e.target && e.target.tagName === 'TEXTAREA';
+  if (c === 'Escape' || (!inBox && (c === 'Backspace' || c === 'Delete'))){ e.preventDefault(); svClose149(); return; }
+  if (e.repeat) return;
+  if (svMode149 === 'bk'){
+    if (c === 'KeyC' && !e.metaKey && !e.ctrlKey){ e.preventDefault(); svCopy149(); }
+    else if (c === 'KeyS'){ e.preventDefault(); svFile149(); }
+    else if (c === 'Enter'){ e.preventDefault(); svClose149(); }
+    return;
+  }
+  if (c === 'Enter' && !e.shiftKey){ e.preventDefault(); svGo149(); return; }
+  if (inBox) return;
+  if (c === 'KeyF'){ e.preventDefault(); svPick149(); }
+  else if (c === 'KeyU'){ e.preventDefault(); svUndo149(); }
+}
+function svTopic149(){
+  var q = svSum149(saveObj149());
+  return [{h:s149('SVH')}, {b:s149('SV1')}, {b:s149('SV2')}, {b:s149('SV3')}, {b:svFill149(s149('SVN'), q), nb:1}, {bt:1}];
+}
+/* the two buttons inside the YOUR SAVE panel (drawn by i148Panel's bt entry) */
+function svBtns149(x, y, w, fs, draw){
+  var h = Math.round(fs*2.3), g = Math.round(fs*0.8), bw = (w - g)/2, rs = svCanRestore149();
+  if (!draw) return h;
+  svRects149.length = 0;
+  var lab = [[s149('BK'), 'S', '#ffd23f', true], [rs ? s149('RS') : s149(saveOK ? 'RSX' : 'RSN'), 'R', '#7cff4f', rs]];
+  for (var i = 0; i < 2; i++){
+    var bx = x + i*(bw + g), on = lab[i][3], c = lab[i][2], tf = fs, tw;
+    ctx.globalAlpha = on ? 1 : 0.4;
+    ctx.fillStyle = on ? 'rgba(255,210,63,.10)' : 'rgba(10,5,22,.6)'; if (i && on) ctx.fillStyle = 'rgba(124,255,79,.10)';
+    i148rr(bx, y, bw, h, 9); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = c; if (on){ ctx.shadowColor = c; ctx.shadowBlur = hb(10); }
+    i148rr(bx, y, bw, h, 9); ctx.stroke(); ctx.shadowBlur = 0;
+    var keyW = TOUCH ? 0 : fs*1.9;
+    i148Disp(tf); tw = ctx.measureText(lab[i][0]).width;
+    while (tw > bw - keyW - 20 && tf > 9){ tf--; i148Disp(tf); tw = ctx.measureText(lab[i][0]).width; }
+    var tx = bx + (bw - tw - keyW)/2;
+    if (!TOUCH){ ctx.strokeStyle = c; ctx.lineWidth = 1.5; i148rr(tx, y + h/2 - fs*0.72, fs*1.4, fs*1.44, 4); ctx.stroke();
+      monoText(lab[i][1], tx + fs*0.7, y + h/2 + fs*0.34, Math.round(fs*0.9), c, 'center'); }
+    glowText(lab[i][0], tx + keyW, y + h/2 + tf*0.36, tf, on ? '#ffffff' : '#a99fdc', 'left', on ? 3 : 0);
+    ctx.globalAlpha = 1;
+    svRects149.push([bx, y - (TOUCH ? 10 : 0), bw, h + (TOUCH ? 20 : 0), i]);
+  }
+  return h;
+}
+function svTap149(x, y){
+  for (var i = 0; i < svRects149.length; i++){ var r = svRects149[i];
+    if (x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]){ svOpen149(r[4] ? 'rs' : 'bk'); return true; } }
+  return false;
+}
+var svMsgP149 = null;
+function svBoot149(){   /* after a restore / undo the page reloads: say so on the title, once the start tap is done */
+  var m = null; try{ if (store){ m = store.getItem(SV_MSG149); if (m) store.removeItem(SV_MSG149); } }catch(_){}
+  if (m === 'r' || m === 'u'){ svMsgP149 = m; setTimeout(function(){ if (!gateUp) svMsg149(); }, 600); }
+}
+function svMsg149(){ if (!svMsgP149) return; say(s149(svMsgP149 === 'r' ? 'DONE' : 'UNDONE'), '#7cff4f'); svMsgP149 = null; }
+function svOverTip149(){   /* the first game over that has an unlock: one line, once for good */
+  if (!SV149) return false;
+  if (!svTip149 && R && R.un && R.un.length){ svTip149 = true; svTipNow149 = true; saveGame(); }
+  return svTipNow149;
+}
+
+/* ---- 3. the title's modes ---- */
+var ms149 = null;
+function modeHit149(x, y){   /* 0 = TIMED RUN, 1 = ROAD TRIP, -1 = outside */
+  if (!MODE149 || !ms149) return -1;
+  var q = ms149, px = TOUCH ? 14 : 4, pt = TOUCH ? 18 : 4, pb = TOUCH ? 20 : 6;
+  if (x < q[0] - px || x > q[0] + q[2]*2 + px || y < q[1] - pt || y > q[1] + q[3] + q[4] + pb) return -1;
+  return x < q[0] + q[2] ? 0 : 1;
+}
+/* ---- end build 149 block ---- */
 var MAX_SHOTS  = BOLT146 ? MAX_SHOTS146 : 3;   /* build 146: 4 */
 var OD_TIME    = 11;     // overdrive: unlimited fire
 /* Two rate limits, not one. Overdrive rounds pierce and keep travelling, so
@@ -1583,7 +2010,11 @@ function cpMult(l){      return Math.max(1.16, 1.60 - (l-1)*0.055); }
    faster chassis got less time and gained nothing on the clock. Now a chassis faster than BALANCED gets BALANCED's time
    (a faster lap banks the difference); a slower one (TANK) keeps its own, as before (his pick: nobody gets less). */
 var CP129 = true;
-function cpBonus(l){     return Math.round(lapLength(l)/(maxSpeedFor(l)/(CP129 ? Math.max(1, CH_().spd) : 1))*cpMult(l)); }
+/* build 150 (Carlos 12-13): the endless run was too easy (a flat-out lap 10+ banked ~6 s, the clock carried 80-100 s);
+   no gate pays more than CP_CAP150 seconds (33: a flat-out BALANCED lap 9+ takes 35.1 s, so late laps now drain ~2 s
+   each even driven perfectly; room left for his planned speed boost). 0 = no cap (149). The 45 s start is untouched. */
+var CP_CAP150 = 33;
+function cpBonus(l){     var a=Math.round(lapLength(l)/(maxSpeedFor(l)/(CP129 ? Math.max(1, CH_().spd) : 1))*cpMult(l)); return CP_CAP150>0 ? Math.min(CP_CAP150, a) : a; }
 /* Two slopes, not one. Every curve in this block used to flatten at lap 7,
    which is why laps 9 and 10 played identically to 7 — measured at 2.14 cars
    passed per second and 11.3 cars on the road ahead, flat forever. The second
@@ -2551,16 +2982,15 @@ function loadGame(){
   var am=parseInt(d.audio,10);
   audioMode = (isFinite(am) && am>=0 && am<=3) ? am
             : (d.music===false ? AUD_NOMUSIC : AUD_ALL);   /* legacy save */
+  sndLoad149(d.snd); svTip149 = !!d.svt;   /* build 149: levels + mutes (old saves: from the 4-way mode) */
   applyAudioMode();
   sawLandscape = !!d.sawLand;
   prLoad(d.pr, true);                 /* build 96: progress; a save from before 96 starts at zero */
   prEnforce();                        /* build 96: a locked item worn in 94 / 95 goes back to the row's first */
   garLoad(d.gs);                      /* build 97: saved slots, the one showing, the build in progress */
 }
-function saveGame(){
-  if (!saveOK) return;
-  try{
-    store.setItem(SAVE_KEY, JSON.stringify({
+function saveObj149(){   /* build 149: the save as an object (saveGame writes it; the backup carries it) */
+  return {
       v:SAVE_V, best:Math.max(0,best|0),
       trim:trimI, light:lightI, paint:Math.max(0,PAINT_OLD.indexOf(PAINTS[paintI].n)), shape:shapeI, eye:eyeI, lang:lang,
       chassis:chassisI, mode:mode, sawLand:sawLandscape, audio:audioMode,
@@ -2569,8 +2999,14 @@ function saveGame(){
            tail:TAILS[tailI].n, plate:PLATES[plateI].n, ptxt:plateTxt, exh:EXHAUSTS[exhaustI].n,
            glow:GLOWS[glowI].n, trail:TRAILS[trailI].n, react:reactOn?1:0, livc:NEONS[wrapcI].n },
       pr:prSaveObj(),                 /* build 96: counters, best runs, earned, seen, play days */
-      gs:garSaveObj()                 /* build 97: slots 1 2 3, the slot showing, the build in progress */
-    }));
+      gs:garSaveObj(),                 /* build 97: slots 1 2 3, the slot showing, the build in progress */
+      snd:[musLvl149, fxLvl149, musMute149?1:0, fxMute149?1:0], svt:svTip149?1:0   /* build 149 */
+  };
+}
+function saveGame(){
+  if (!saveOK || svLock149) return;   /* build 149: not while a restore reloads the page */
+  try{
+    store.setItem(SAVE_KEY, JSON.stringify(saveObj149()));
   }catch(e){ saveOK=false; }                          /* quota or perms lost */
 }
 
@@ -2920,11 +3356,13 @@ function reset(){
   sprRace();                             /* build 118: sprites on (meter on: alternate per race) */
   trackReset();
   position=0; playerX=0; speed=0; steerVel=0; phReset(); sh146.sv=sh146.s0=sh146.last=0; sh146.dir=0; sh146.t=0; fg146.last=-99;   /* build 146 */   /* build 121 */
+  svTipNow149=false;   /* build 149 */
   health=CH_().hp; lap=1; timeLeft=45; score=0; overtakes=0; coast=false; comboOwe=null;
   spinT=0; invT=0; shake=0; spinAng=0; bgX=0; curSlope=0; carRum=0;
   cars=[]; spawnT=0.8; msgs=[]; flash=0; hitFlash=0; pickups=[]; dinoT=0;
   shots=0; pshots=[]; blasts=[]; odT=0; odShotN=0; fireCd=0; wrkClear141(); dr147T=0; dr147Off=0; fk147=-99;   /* build 147 */   /* build 141 */
   stkClear144();                        /* build 144 */
+  bite150Clear();                       /* build 150 */
   dBank=0; dPot=0; drifting=false;
   ufo=null; ufoT=14; hailCool=HAIL_COOL*0.5; hailPrevZ=-1; ofrUsed=-1; ofrForget();
   fxClear();                           /* build 83 */
@@ -2989,10 +3427,12 @@ var A=null, muted=false, musicOn=true;
 var AUD_MAKEUP = 1.30;
 
 function applyAudioMode(){
+  if (SND149){ sndSync149(); return; }   /* build 149: from the two levels + mutes */
   muted   = (audioMode===AUD_NOSFX || audioMode===AUD_NONE);
   musicOn = (audioMode===AUD_ALL   || audioMode===AUD_NOSFX);
 }
 function cycleAudio(){
+  if (SND149){ sndQuick149(); return; }   /* build 149: a race's M = all off / back on */
   audioMode=(audioMode+1)%4;
   applyAudioMode();
   say(T(AUD_MSG[audioMode]),'#21e6ff');
@@ -3033,7 +3473,11 @@ function audioInit(){
        1.30 = 0.72 stays clear of the 1.0 clipping ceiling. */
     var makeup=actx.createGain(); makeup.gain.value=AUD_MAKEUP;
     master.connect(comp); comp.connect(makeup); makeup.connect(actx.destination);
-    var lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=760; lp.connect(master);
+    /* build 149: MUSIC and EFFECTS buses in front of the master (level 10 = the old mix) */
+    var fxb149=actx.createGain(), mub149=actx.createGain(); fxb149.connect(master); mub149.connect(master);
+    fxb149.gain.value=sndGain149(fxLvl149, fxMute149); mub149.gain.value=sndGain149(musLvl149, musMute149);
+    var mFx149=SND149?fxb149:master, mMu149=SND149?mub149:master;
+    var lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=760; lp.connect(mFx149);
     var g=actx.createGain(); g.gain.value=0; g.connect(lp);
     var o1=actx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=52; o1.connect(g);
     var o2=actx.createOscillator(); o2.type='square';   o2.frequency.value=26; o2.connect(g);
@@ -3050,12 +3494,12 @@ function audioInit(){
     var wf=actx.createBiquadFilter(); wf.type='bandpass';
     wf.frequency.value=900; wf.Q.value=0.55;
     var wg=actx.createGain(); wg.gain.value=0;
-    ns.connect(wf); wf.connect(wg); wg.connect(master);
+    ns.connect(wf); wf.connect(wg); wg.connect(mFx149);
     /* tyre screech: same noise source, its own resonant band */
     var sf=actx.createBiquadFilter(); sf.type='bandpass';
     sf.frequency.value=1600; sf.Q.value=3.2;
     var sg=actx.createGain(); sg.gain.value=0;
-    ns.connect(sf); sf.connect(sg); sg.connect(master);
+    ns.connect(sf); sf.connect(sg); sg.connect(mFx149);
     /* ---- reverb send (build 58): a small feedback-delay network, no impulse
        file needed so the single-file build is untouched. Highpassed so it never
        muddies the sub, two delay lines cross-fed with damping so the tail decays
@@ -3071,15 +3515,15 @@ function audioInit(){
     vpre.connect(vd1); vpre.connect(vd2);
     vd1.connect(vdmp1); vdmp1.connect(vfb1); vfb1.connect(vd2);   /* cross-couple */
     vd2.connect(vdmp2); vdmp2.connect(vfb2); vfb2.connect(vd1);
-    vdmp1.connect(vwet); vdmp2.connect(vwet); vwet.connect(master);
+    vdmp1.connect(vwet); vdmp2.connect(vwet); vwet.connect(mMu149);
     /* drum bus: own layer gain (musMix opens it in state 'playing') + light reverb */
-    var dbus=actx.createGain(); dbus.gain.value=0; dbus.connect(master);
+    var dbus=actx.createGain(); dbus.gain.value=0; dbus.connect(mMu149);
     var dsend=actx.createGain(); dsend.gain.value=0.12; dbus.connect(dsend); dsend.connect(verbIn);
     /* shared vibrato LFO for the body voice (the JSON asks for vibrato there) */
     var vibOsc=actx.createOscillator(); vibOsc.type='sine'; vibOsc.frequency.value=5.2;
     var vibGain=actx.createGain(); vibGain.gain.value=1; vibOsc.connect(vibGain); vibOsc.start();
     o1.start(); o2.start(); o3.start(); ns.start();
-    A={ctx:actx, master:master, makeup:makeup, g:g, o1:o1, o2:o2, o3:o3,
+    A={ctx:actx, master:mFx149, out:master, mu:mMu149, fxb:SND149?fxb149:null, mub:SND149?mub149:null, makeup:makeup, g:g, o1:o1, o2:o2, o3:o3,
        lp:lp, wg:wg, wf:wf, sg:sg, sf:sf,
        verbIn:verbIn, dbus:dbus, noise:nb, vib:vibGain};
     if (actx.state==='suspended') actx.resume();
@@ -3809,7 +4253,7 @@ function musInit(){
   var buses=[], filts=[], sends=[];
   for (var i=0;i<MUS_VOICE.length;i++){
     var f=A.ctx.createBiquadFilter(); f.type='lowpass';
-    f.frequency.value=MUS_VOICE[i].cut; f.connect(A.master);
+    f.frequency.value=MUS_VOICE[i].cut; f.connect(A.mu||A.master);
     /* wet send: dry still hits master, a copy feeds the reverb bus at rev level.
        Build 62: always created, even when this song's rev is 0, so a later
        musLoadSong() can ramp it up or down without ever rewiring the graph. */
@@ -3943,7 +4387,7 @@ function pupDinoBus(){
   A.pupDgTry=1;
   try{
     var ctx=A.ctx, i, x;
-    var top=ctx.createGain(); top.gain.value=PUP_DINO_LVL; top.connect(A.master);
+    var top=ctx.createGain(); top.gain.value=PUP_DINO_LVL; top.connect(A.mu||A.master);
     if (A.verbIn){ var sd=ctx.createGain(); sd.gain.value=0.10; top.connect(sd); sd.connect(A.verbIn); }
     var dg=ctx.createGain(), sh=ctx.createWaveShaper(), cv=new Float32Array(2048);
     for (i=0;i<cv.length;i++){ x=i/(cv.length-1)*2-1; cv[i]=Math.tanh(3*x)/Math.tanh(3); }
@@ -3967,7 +4411,7 @@ function pupOdBus(tick){
   A.pupOdTry=1;
   try{
     var ctx=A.ctx;
-    var top=ctx.createGain(); top.gain.value=PUP_OD_LVL; top.connect(A.master);
+    var top=ctx.createGain(); top.gain.value=PUP_OD_LVL; top.connect(A.mu||A.master);
     if (A.verbIn){ var sd=ctx.createGain(); sd.gain.value=0.12; top.connect(sd); sd.connect(A.verbIn); }
     var ol=ctx.createGain(); ol.connect(top);
     var ein=ctx.createGain(), ed=ctx.createDelay(1.0), elp=ctx.createBiquadFilter(), efb=ctx.createGain(), eo=ctx.createGain();
@@ -4134,7 +4578,7 @@ function musMix(){
   /* build 106: the garage has its own song; whatever was loaded comes back (from its bar 1) on the way out */
   if (state==='garage'){ if (musCur!==SONG_GARAGE){ garSongPrev=musCur; musSwapSafe(SONG_GARAGE); } }
   else if (musCur===SONG_GARAGE){ musSwapSafe(garSongPrev || (ZN && ZN.song) || MUS_SONG_VAPOR); garSongPrev=null; }
-  var live = musicOn && (state==='playing' || state==='title' || state==='tutorial' || state==='garage');
+  var live = musicOn && (state==='playing' || state==='title' || state==='tutorial' || state==='garage' || state==='sound');   /* 149: hear it while setting it */
   /* All three lines are always audible: they were composed to be heard
      together, and gating one to a rare game state hid a whole melody. The
      adaptive part is now a swell on the lead rather than an on/off switch. */
@@ -4197,6 +4641,7 @@ function gateGo(){
   audioInit(); audioResume();                /* the music starts here, on the main menu */
   try{ window.focus(); }catch(_){}
   padState=null;
+  svMsg149();   /* build 149: SAVE RESTORED, now that the start tap is done */
 }
 function leaveText(){
   var l=el('leave'); if (!l) return;
@@ -4245,7 +4690,8 @@ window.addEventListener('keydown', function(e){
     return;
   }
   if (leaveUp){ leaveKey(e); return; }
-  if (bbRepUp){ bbKey(e); return; }            /* build 116: the FPS REPORT screen */
+  if (bbRepUp){ bbKey(e); return; }
+  if (svUp149){ svKey149(e); return; }          /* build 149: the backup / restore dialog */            /* build 116: the FPS REPORT screen */
   if (phUp){ phKey(e); return; }               /* build 121: the PHYSICS LAB */
   audioInit();
   var c=e.code;
@@ -4253,6 +4699,7 @@ window.addEventListener('keydown', function(e){
 
   if (state==='garage'){ if (c==='Backspace'||c==='Delete') e.preventDefault(); garageKey(c, e.repeat); return; }   /* build 111: Backspace = back */
   if (state==='tutorial'){ if (c==='Backspace'||c==='Delete') e.preventDefault(); tutKey(c); return; }     /* build 72; 105: Backspace too */
+  if (state==='sound'){ if (c==='Backspace'||c==='Delete') e.preventDefault(); sndKey149(c); return; }   /* build 149 */
   if (state==='info'){
     if (INFO148 && info148Key(c)){ e.preventDefault(); return; }   /* build 148: topics */
     if (TOUCH && c==='ArrowLeft')  infoPage=(infoPage+INFO_PAGES-1)%INFO_PAGES;
@@ -4279,7 +4726,7 @@ window.addEventListener('keydown', function(e){
     if (state==='playing') state='paused';
     else if (state==='paused') state='playing';
   }
-  if (c==='KeyM'){ cycleAudio(); }
+  if (c==='KeyM'){ if (SND149 && SLAB_ST[state]) sndOpen149(); else cycleAudio(); }   /* build 149: menus = the SOUND screen, a race = quick mute */
   if (c==='KeyF'){ toggleFps(); }                 /* build 71: FPS METER */
   if (c==='KeyR' && state==='gameover' && fpsOn && !e.repeat){ e.preventDefault(); bbOpen(); }   /* build 116: FPS REPORT */
   /* ESC — back to the main menu: the desktop twin of the mobile MAIN MENU
@@ -4853,9 +5300,9 @@ var PAD_ACTS={
   info:   function(){ if (!SLAB_ST[state]) return; infoFrom=state; infoPage=0; state='info'; uiTick135(); },
   infoPrev: function(){ infoPage=(infoPage+INFO_PAGES-1)%INFO_PAGES; },
   infoNext: function(){ infoPage=(infoPage+1)%INFO_PAGES; },
-  back:   function(){ if (state==='garage') garBack(); else if (state==='info'){ state=infoFrom; uiBack135(); } },   /* build 92; 97: garBack */
+  back:   function(){ if (state==='garage') garBack(); else if (state==='info'){ state=infoFrom; uiBack135(); } else if (state==='sound') sndClose149(); },   /* build 92; 97: garBack */
   menu:   function(){ if (state==='paused'){ uiTick135(); leaveAsk(); } else leaveNow(); },   /* build 103: from a race it asks first */
-  sound:  function(){ cycleAudio(); },
+  sound:  function(){ if (SND149) sndOpen149(); else cycleAudio(); },   /* build 149 */
   lang:   function(){ toggleLang(); uiTick135(); padState=null; },
   mode:   function(){ toggleMode(); padState=null; },
   full:   function(){ toggleFullscreen(); padState=null; },
@@ -4915,7 +5362,7 @@ function syncPad(){
   if (driving) return;
   /* build 92: no menu strip outside a menu screen. The fallback below used to put a lone BACK on any other
      screen, and the abduction / MIST ride ('abduct') was the only one: BACK left the ride mid-cut. */
-  if (!SLAB_ST[state] && state!=='garage' && state!=='info'){ padMenu.style.display='none'; padMenu.innerHTML=''; return; }
+  if (!SLAB_ST[state] && state!=='garage' && state!=='info' && state!=='sound'){ padMenu.style.display='none'; padMenu.innerHTML=''; return; }
   padMenu.innerHTML='';
 
   /* Title, pause and game over all share one shape, so the buttons never
@@ -4992,6 +5439,11 @@ cv.addEventListener('pointerdown', function(e){
     var nr=cv.getBoundingClientRect();
     if (nr.width>0 && tutNextAt((e.clientX-nr.left)*W/nr.width, (e.clientY-nr.top)*H/nr.height)){ tutNextGo(); return; }
   }
+  if (state==='title' && MODE149 && e){   /* build 149: a mode picks it; the picked one starts; anywhere else starts */
+    var mq=sndXY149(e), mh=mq?modeHit149(mq[0],mq[1]):-1;
+    if (mh>=0){ if ((mh===1)!==(mode==='cruise')){ toggleMode(); padState=null; } else beginRun(); return; }
+  }
+  if (state==='sound' && e){ var sq=sndXY149(e); if (sq) sndTap149(sq[0],sq[1]); return; }   /* build 149 */
   if (state==='title'||state==='gameover'){ beginRun(); }
   else if (state==='garage' && e){         /* build 97: tabs, chips, cards, slots... drawn on the stage */
     var gr0=cv.getBoundingClientRect();
@@ -5011,6 +5463,14 @@ cv.addEventListener('pointerdown', function(e){
     }
   }
 });
+/* build 149: sliding a SOUND bar */
+cv.addEventListener('pointermove', function(e){
+  if (state!=='sound' || sndDrag149<0 || !e.buttons) return;
+  var q=sndXY149(e); if (!q) return;
+  for (var i=0;i<sndRects149.length;i++){ var r=sndRects149[i]; if (r.k==='b' && r.row===sndDrag149) sndSet149(r.row, Math.round((q[0]-r.bx)/r.bw*10), true); }
+});
+window.addEventListener('pointerup', function(){ sndDrag149=-1; });
+window.addEventListener('pointercancel', function(){ sndDrag149=-1; });
 /* build 71: repaint the painted-once layers after a GPU reset */
 try{ cv.addEventListener('contextrestored', dropCaches); }catch(_){}
 
@@ -5263,7 +5723,7 @@ function update(dt){
   if (state==='abduct'){ cutStep(dt); return; }
 
   if (state!=='playing'){
-    if (state!=='garage' && state!=='info' && state!=='paused' && state!=='tutorial') position += 2400*dt;
+    if (state!=='garage' && state!=='info' && state!=='paused' && state!=='tutorial' && state!=='sound') position += 2400*dt;
     ensure(position+MAXZ+Z_CAR+CH);
     cAnchor=curveAt(position+Z_CAR);
     curSlope=slopeAt(position+Z_CAR);
@@ -5582,6 +6042,8 @@ function update(dt){
         lvBoom138(c);                     /* build 138: a long one goes up along its length */
         addScore(killScore());
         prKill();                         /* build 96: the dino */
+        bite150();                        /* build 150: every 3rd car eaten */
+        dinoKill151(c);                   /* build 151: stickers, wreck parts, 5 % of the bolt bar */
         cars.splice(i,1);
         blip(150,0.20,'sawtooth',0.16);
         shake=Math.max(shake,6);
@@ -5804,6 +6266,7 @@ function update(dt){
   }
   wrkStep141(dt);                      /* build 141: wreck parts */
   stkStep144(dt);                      /* build 144: stickers */
+  bite150Step(dt);                     /* build 150: the dino bite */
 
   hwSpookStep(dt);                     /* build 87: HAUNTED HIGHWAY's ghost and giant hand */
   engine(speed/SPD_REF,true);
@@ -11188,6 +11651,108 @@ function stkKill144(c,sh){
   }catch(e){}
 }
 function stkClear144(){ stkL.length=0; stkLastArr=-9; stkLastSnd=-9; }
+
+/* ---------------------------------------------------------------
+   BUILD 150 - THE DINO BITE (Carlos's 12-07 picks, 144 sticker picker)
+   While you are the dinosaur, every 3rd car you eat (counted over the whole run, so a short rampage
+   carries its count into the next) snaps a pair of jaws shut on the glass: B = the dino's rainbow with
+   white gums, tooth tips at 85 % of the way to the middle, close 0.12 s, hold 0.06 s, open + fade
+   0.2 s, drawn over the HUD (under the menus); then green drool runs down from the top (fxDrips, the
+   build-83 effect that was never called). A chomp on the stickers' sound bus. Not in the tutorial.
+   BITE150 false = 149 (no bite).
+--------------------------------------------------------------- */
+var BITE150 = true;
+var BITE_EVERY = 3, BITE_REACH = 0.85, BITE_LOOK = 'B';
+var BITE_T = [0.12, 0.06, 0.20];                 /* close, hold, open + fade (s) */
+var BITE_DROOL = 6, BITE_DROOL_COL = '#9dff6a', BITE_DROOL_AT = 0.15;
+var B150 = {t:-1, n:0, dr:false};
+function bite150Clear(){ B150.t=-1; B150.n=0; B150.dr=false; }
+function bite150(){                               /* a car eaten by the dino */
+  if (!BITE150 || learn) return;
+  B150.n++;
+  if (B150.n % BITE_EVERY) return;
+  B150.t=0; B150.dr=false;
+  bite150Sfx();
+}
+function bite150Step(dt){                         /* update(), only while playing (a pause freezes it) */
+  if (B150.t<0) return;
+  B150.t+=dt;
+  if (!B150.dr && B150.t>=BITE_DROOL_AT){ B150.dr=true; if (BITE_DROOL) fxDrips(BITE_DROOL, BITE_DROOL_COL); }
+  if (B150.t>BITE_T[0]+BITE_T[1]+BITE_T[2]) B150.t=-1;
+}
+function bite150Sfx(){                            /* the crunch lands as the jaws meet (0.12 s) */
+  if (!A || muted) return;
+  try{
+    var t=A.ctx.currentTime+0.10;
+    stkNoise(t,0.09,0.60,'bandpass',1900,520,2.5);
+    stkOsc(t,'square',230,70,0.10,0.16);
+    stkOsc(t,'sine',130,48,0.18,0.50);
+    stkNoise(t+0.06,0.08,0.35,'lowpass',1300,380,1);
+  }catch(e){}
+}
+function bite150Draw(){
+  if (B150.t<0 || (state!=='playing' && state!=='paused')) return;
+  var t=B150.t, c=BITE_T[0], hd=BITE_T[1], op=BITE_T[2], k, al=1;
+  if (t<c) k=Math.pow(t/c,1.6); else if (t<c+hd) k=1; else if (t<c+hd+op){ var q=(t-c-hd)/op; k=1-q*0.55; al=1-q; } else return;
+  var tip=BITE_REACH*H/2, toothL=H*0.13, gum=tip-toothL, off=(1-k)*(gum+toothL+30), sag=H*0.045, n=7, j, i;
+  ctx.save(); ctx.globalAlpha=al;
+  for (j=0;j<2;j++){
+    ctx.save(); if (j){ ctx.translate(0,H); ctx.scale(1,-1); } ctx.translate(0,-off);
+    /* the jaw */
+    ctx.beginPath(); ctx.moveTo(-10,-60); ctx.lineTo(W+10,-60); ctx.lineTo(W+10,gum-sag); ctx.quadraticCurveTo(W/2,gum+sag*1.6,-10,gum-sag); ctx.closePath();
+    if (BITE_LOOK==='B'){ ctx.fillStyle=rainbowFill(0,-60,W,gum,6); ctx.fill(); ctx.fillStyle='rgba(20,6,30,.30)'; ctx.fill(); }
+    else { var gg=ctx.createLinearGradient(0,-60,0,gum); gg.addColorStop(0,'#16030c'); gg.addColorStop(0.7,'#4a0a24'); gg.addColorStop(1,'#8a1640'); ctx.fillStyle=gg; ctx.fill(); }
+    /* teeth: 7, fangs at 2 and 6 on top; the lower jaw sits half a tooth over so they interlock */
+    for (i=0;i<n;i++){
+      var u=(i+0.5+(j?0.5:0))/n; if (u>1.02) continue;
+      var x=u*W, yb=gum-sag+(1-Math.pow(2*u-1,2))*sag*1.3, tw=W/n*0.47,
+          fang=(!j&&(i===1||i===5)), tl=toothL*(fang?1.35:(0.78+0.22*Math.sin(u*Math.PI)));
+      ctx.beginPath(); ctx.moveTo(x-tw,yb-10); ctx.quadraticCurveTo(x-tw*0.9,yb+tl*0.55,x,yb+tl); ctx.quadraticCurveTo(x+tw*0.9,yb+tl*0.55,x+tw,yb-10); ctx.closePath();
+      var tg=ctx.createLinearGradient(0,yb,0,yb+tl); tg.addColorStop(0,'#e9dcc4'); tg.addColorStop(1,'#fffdf6'); ctx.fillStyle=tg; ctx.fill();
+      ctx.lineWidth=3; ctx.strokeStyle='#1a0610'; ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(x-tw*0.55,yb+2); ctx.quadraticCurveTo(x-tw*0.4,yb+tl*0.45,x-tw*0.12,yb+tl*0.7); ctx.lineTo(x-tw*0.3,yb+2); ctx.closePath(); ctx.fill();
+    }
+    /* the gums over the teeth roots */
+    ctx.beginPath(); ctx.moveTo(-10,gum-sag-22); ctx.quadraticCurveTo(W/2,gum+sag*1.6-22,W+10,gum-sag-22); ctx.lineTo(W+10,gum-sag+4); ctx.quadraticCurveTo(W/2,gum+sag*1.6+4,-10,gum-sag+4); ctx.closePath();
+    ctx.fillStyle=BITE_LOOK==='B'?'rgba(255,255,255,.92)':'#ff5a8a'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='#1a0610'; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore(); ctx.globalAlpha=1;
+}
+/* build 150 (Carlos 12-13): the phone's game over showed keyboard lines (PRESS ENTER / G - GARAGE /
+   BACKSPACE - MAIN MENU). On touch: TAP TO RACE AGAIN (a tap on the stage starts a race) and no
+   G / BACKSPACE lines (the pad's slabs have RACE AGAIN / MAIN MENU / GARAGE). OVR150 false = 149. */
+var OVR150 = true;
+/* ---------------------------------------------------------------
+   BUILD 151 (Carlos 12-13): THE DINO'S KILLS ARE CLOSE KILLS TOO
+   Every car the dino eats now goes through the close-kill code a bolt uses: stickers on the lens
+   (`stkKill144(c, null)`: bolt odds = the alien on 40 % of regular cars, the special vehicles always; it
+   is in your lane, so they scatter over the 11 spots; the 5 / 4 cap holds, the rest fly past) and wreck
+   parts on the road (`wrkKill141(c, null)`, a bolt's amount). Each eat adds KILL_DINO151 (5 %, like an
+   overdrive round) to the bolt bar. Overdrive while you are the dinosaur: the overdrive flame (drawAura)
+   wraps the dino, sized to it (DINO_AURA151 = [width, height] shares of the dino's drawn box).
+   DINO151 false = 150 (blast only, no fill, no flame on the dino).
+--------------------------------------------------------------- */
+var DINO151 = true;
+var KILL_DINO151 = 0.05;
+var DINO_AURA151 = [1.0, 0.75];   /* 1.0 = the car's exact proportions: its flame then rises past the horizon and hides the road ahead */
+function dinoKill151(c){
+  if (!DINO151) return;
+  try{ wrkKill141(c, null); }catch(e){}
+  try{ stkKill144(c, null); }catch(e){}
+  if (BOLT146 && !learn){ dBank += KILL_DINO151; while (dBank >= 1){ dBank -= 1; giveBolt('kill'); } }
+}
+function dinoAura151(w,h,fade){                    /* inside drawPlayerDino's transform: feet at 0, the dino from -h up */
+  if (!DINO151 || odT<=0) return;
+  var a = odT<=DINO_WARN ? (0.45+0.55*Math.abs(Math.sin(odT*9))) : 1;   /* = the car's flame, flickering out the same way */
+  var A0=ctx.globalAlpha; ctx.globalAlpha=A0*fade;
+  drawAura(Math.round(w*DINO_AURA151[0]), h*DINO_AURA151[1], a);
+  ctx.globalAlpha=A0;
+}
+
+var S150 = {en:{AGAIN:'TAP TO RACE AGAIN'}, es:{AGAIN:'TOCA PARA VOLVER A CORRER'}};
+function ovrTouch150(){ return OVR150 && TOUCH; }
+
 function stkLife(r){ return r.k==='car' ? STK_T.fly+STK_T.splat+STK_T.car : STK_T.fly+STK_T.splat+STK_T.hold+STK_T.fade; }
 function stkStep144(dt){                                 /* update(), only while playing (a pause freezes them) */
   stkClock+=dt;
@@ -14767,6 +15332,7 @@ function drawPlayerDino(lean){
   ctx.translate(W/2+lean*9 + carRum*RUMBLE_X*Math.sin(shT*71.3),
                 PLAYER_Y+(frame===1?-h*0.03:0) + carRum*RUMBLE_Y*Math.sin(shT*103.7+1.9));
   ctx.rotate(spinT>0?spinAng:(-lean*0.05-curSlope*92+phYaw));
+  dinoAura151(w,h,fade);                 /* build 151: overdrive + dino = the flame around the dino */
   ctx.globalAlpha=fade*0.30;
   ctx.fillStyle='hsl('+((t/6)%360)+',100%,60%)';
   ctx.beginPath(); ctx.ellipse(0,4,w*0.48,h*0.10,0,0,Math.PI*2); ctx.fill();
@@ -15317,6 +15883,7 @@ function modeSwitch133(cru){
            ctx.fillStyle='rgba(150,140,200,.55)'; ctx.fillText(L[i],cx,Y+H2/2+FT*0.36); }
     monoText(C[i],cx,Y+H2+fs+3,fs,COL[i],'center');
   }
+  ms149=[x0,Y,sw,H2,fs];   /* build 149: the halves are buttons */
 }
 function drawTitle(){
   overlay(0.62);
@@ -15594,7 +16161,7 @@ function infoHead(x,y,head,col,fs){
 }
 
 var infoPage=0;
-var INFO_PAGES=4;          /* touch only; the desktop shows everything at once */
+var INFO_PAGES=SV149?5:4;   /* build 149: + YOUR SAVE */          /* touch only; the desktop shows everything at once */
 
 function drawInfo(){
   if (INFO148){ drawInfo148(); return; }   /* build 148: layout B */
@@ -15733,15 +16300,19 @@ function drawOver(){
   /* build 133 (Carlos): the same slow soft breath as the title's line (132) */
   var brO=0.5+0.5*Math.sin(performance.now()/2400*Math.PI*2);
   ctx.globalAlpha=0.78+0.22*brO;
-  glowText(T('OVER_AGAIN'),W/2,362,TS.HERO,'#7cff4f','center',8+16*brO);
+  glowText(ovrTouch150() ? S150[lang==='es'?'es':'en'].AGAIN : T('OVER_AGAIN'),W/2,362,TS.HERO,'#7cff4f','center',8+16*brO);   /* build 150 */
   ctx.globalAlpha=1;
   /* build 128: no G - GARAGE line (the title only); the lines below moved up 24. build 131: back (127's lines) */
   var oy = OVR131 ? 24 : 0;
+  if (ovrTouch150()) oy = -24;          /* build 150: on touch no G / BACKSPACE lines, the rest moves up */
+  else {
   if (OVR131) monoText(T('OVER_GARAGE'),W/2,394,TS.LABEL,'#21e6ff','center');
   monoText(T('MENU_LINE'),W/2,394+oy,TS.LABEL,'#ffd23f','center');
+  }
   /* build 74: a run that ended on lap 4 or earlier offers the tutorial, always */
   if (tutOffer()) monoText(T(TOUCH?'OVER_LEARN_TOUCH':'OVER_LEARN'),W/2,418+oy,TS.LABEL,'#7cff4f','center');
   if (fpsOn && !TOUCH) monoText(T('OVER_REPORT'),W/2,(tutOffer()?442:418)+oy,TS.LABEL,'#21e6ff','center');   /* build 116 */
+  if (svOverTip149()) monoText(s149(TOUCH?'TIPT':'TIP'),W/2,(tutOffer()?442:418)+oy+((fpsOn&&!TOUCH)?24:0),TS.LABEL,'#ffd23f','center');   /* build 149 */
 }
 
 function swatchRow(label,yy,list,sel,active,paintSw,rowId){
@@ -16165,6 +16736,7 @@ function garageKey(code, rpt){
   if (code==='KeyE'){ garCatGo(garCat+1); return; }
   if (code==='KeyR'){ garRandom(); return; }
   if (code==='KeyP'){ garPhoto(); return; }
+  if (code==='KeyB' && SV149){ svOpen149('bk'); return; }   /* build 149 */
   if (code==='KeyS'){ garSaveBtn(); return; }
   var d=/^(?:Digit|Numpad)([1-3])$/.exec(code);
   if (d){ garSlotTap(+d[1]); return; }
@@ -16674,6 +17246,12 @@ function garDesk(){
   if (pl) prLockIcon(740,201,10,'#ff6ad5');   /* build 110: left of the P cap */
   ctx.restore();
   garHit(586,186,196,30,garPhoto);
+  if (SV149){   /* build 149: BACKUP (B) */
+    garBtn(586,224,196,30,{col:'#ffd23f'});
+    ctx.save(); ctx.strokeStyle='#ffd23f'; ctx.lineWidth=1.8; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.beginPath(); ctx.moveTo(604,243); ctx.lineTo(604,231); ctx.moveTo(599,236); ctx.lineTo(604,231); ctx.lineTo(609,236); ctx.moveTo(597,240); ctx.lineTo(597,246); ctx.lineTo(611,246); ctx.lineTo(611,240); ctx.stroke(); ctx.restore();
+    garText(s149('GBK'), 622, 244, 11, '#ffffff', 'left', 800); garKey(770, 243, 'B', '#ffd23f', 10, 'right');
+    garHit(586,224,196,30,function(){ svOpen149('bk'); });
+  }
   /* the car */
   garDrawCar(400,256,150);
   var nm=garFit(garNameLine(), 360, 24, 900);
@@ -16849,6 +17427,11 @@ function garPadBuild(){
   var tools=garEl('div','gTools'), rnd=garEl('button','tbtn gRnd',GAR_SVG.dice), cam=garEl('button','tbtn gCam',GAR_SVG.cam);
   rnd.setAttribute('aria-label',T('G_RANDOM')); cam.setAttribute('aria-label',T('G_PHOTO'));
   bindTap(rnd,garRandom); bindTap(cam,garPhoto); tools.appendChild(rnd); tools.appendChild(cam); GP.rnd=rnd; GP.cam=cam;
+  if (SV149){   /* build 149: the backup, from the garage */
+    var bkp=garEl('button','tbtn gCam','<svg viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v6h14v-6"/></svg>');
+    bkp.style.color='#ffd23f'; bkp.style.borderColor='rgba(255,210,63,.8)'; bkp.setAttribute('aria-label', s149('GBK'));
+    bindTap(bkp, function(){ svOpen149('bk'); }); tools.appendChild(bkp);
+  }
   var row1=garEl('div','gRow1'); row1.appendChild(slots); row1.appendChild(tools);
   var back=garEl('button','tbtn gBack'); back.textContent=T('G_BACK'); bindTap(back,garBack);
   var drive=garEl('button','tbtn gDrive'); drive.textContent=T('G_DRIVE'); bindTap(drive,garDrive);
@@ -17563,14 +18146,16 @@ function render(){
   fxDraw(2);                             /* build 83: effects over the frame, under the HUD */
 
   bbM(9);
-  if (state!=='garage' && state!=='info') drawHUD();
+  if (state!=='garage' && state!=='info' && state!=='sound') drawHUD();
   if (stkL.length) stkDraw144();         /* build 144: over the glass, under the menus */
+  if (B150.t>=0) bite150Draw();          /* build 150: the dino bite, over the HUD + stickers */
   if (state==='title'){   drawTitle(); drawMessages(); }   /* card on top (build 69) */
   if (state==='paused')   drawPause();
   if (state==='gameover') drawOver();
   if (state==='garage')   drawGarage();
   plateInput(state==='garage' && GROWS[garRow] && GROWS[garRow].id==='ptxt');   /* build 94: the phone's plate field */
   if (state==='info')     drawInfo();
+  if (state==='sound')    sndDraw149();   /* build 149 */
   drawBuildTag();                        /* build 93 */
   if (state==='tutorial') tutLayout();   /* build 72/73: keep the closing card where it belongs */
   tutFxVis();                            /* build 73: the boxes and the dim only while driving */
@@ -17771,7 +18356,7 @@ function tutLoad(){
   }catch(_){}
 }
 function tutSave(){
-  if (!saveOK) return;
+  if (!saveOK || svLock149) return;
   try{ store.setItem(TUT_KEY, JSON.stringify({v:1, seen:tutSeen?1:0, done:tutDone?1:0, skill:tutSkilled?1:0,
                                               dr:Math.round((bhDrift||0)*10)/10, bh:bhShown||0})); }catch(_){ }   /* build 126: dr, bh */
 }
@@ -18924,6 +19509,7 @@ function drawLearnPanel(){
 
 tutBoot();
 loadGame();
+svBoot149();   /* build 149: SAVE RESTORED after a restore's reload */
 /* Canvas text only switches to a web font once it has loaded, and a canvas
    request alone does not always start the load — so ask for it up front.
    It is a data: URL, so this resolves within a frame or two. */
