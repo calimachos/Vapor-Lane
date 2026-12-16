@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vapor Lane — Neon Rex Ghostwild V6</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;padding:clamp(14px,3vw,30px);background:#070610;color:#e9e5ff;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+main{max-width:1100px;margin:auto}h1{margin:0 0 8px;color:#31eaff;font-size:clamp(21px,3vw,32px);letter-spacing:.035em}
+p{color:#b7b2ca}.bar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+button{padding:10px 14px;border:1px solid #31506e;border-radius:7px;background:#111b2d;color:#e9f8ff;font:inherit;cursor:pointer}
+button.active{border-color:#ff36c9;background:#29102d;box-shadow:0 0 14px #ff36c955}
+button:hover{border-color:#36eaff}button:active{transform:translateY(1px)}
+.stage{width:100%;overflow:hidden;border:1px solid #33415f;border-radius:12px;background-color:#0c0b1a;background-image:linear-gradient(45deg,#19182b 25%,transparent 25%),linear-gradient(-45deg,#19182b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#19182b 75%),linear-gradient(-45deg,transparent 75%,#19182b 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
+canvas{display:block;width:100%;height:auto}.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:#aaa5be;font-size:13px}
+.note{margin-top:20px;padding:10px 14px;border-left:3px solid #28dff2;background:#101321;color:#c8c5d8}
+</style></head>
+<body><main>
+<h1>ROAD ATLAS / NEON REX — GHOSTWILD V6</h1>
+<p>Procedural Canvas revision · native 400 × 214 design space · transparent export · game renderer untouched.</p>
+<div class="bar"><button id="base">V1 SILHOUETTE</button><button id="v4" class="active">GHOSTWILD V6</button><button id="download">DOWNLOAD TRANSPARENT PNG</button></div>
+<div class="stage"><canvas id="view" width="400" height="214"></canvas></div>
+<div class="meta"><span>Native design space: 400 × 214 px</span><span>Responsive preview: correct 400:214 ratio</span><span id="mode">Mode: Ghostwild V6</span></div>
+<div class="note"><b>V5 direction:</b> keep the compact original side-profile; seat the mouth inside the snout with a visible jaw hinge and restrained teeth; rebuild the forelimb as an attached bent arm with a readable elbow, wrist and three clearly separated hooked claws; slightly cleaner cyan dorsal plates.</div>
+</main>
+<script>
+const c=document.getElementById('view'),ctx=c.getContext('2d');let mode='v4';
+const P=d=>new Path2D(d);
+function stroke(p,color='#ff36ca',w=2.7,blur=7){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.shadowColor=color;ctx.shadowBlur=blur;ctx.stroke(p);ctx.restore()}
+function filled(p,fill='#18072b',color='#ff36ca',w=2.8,blur=8){ctx.save();ctx.fillStyle=fill;ctx.fill(p);ctx.restore();stroke(p,color,w,blur)}
+const body=P('M18 155 Q39 145 62 132 Q94 113 127 98 Q160 83 190 80 Q215 78 235 82 Q254 84 267 76 Q278 69 286 57 Q296 42 313 39 Q329 36 342 43 Q354 50 352 59 Q350 66 337 69 L322 72 Q312 75 307 86 L294 106 Q287 119 282 132 Q275 148 259 154 Q242 161 224 158 L204 153 Q188 149 171 153 L140 162 Q104 169 67 164 Q40 161 18 155 Z');
+const simple=P('M18 155 L65 132 L127 98 L190 80 L235 82 L267 76 L286 57 L313 39 L342 43 L352 59 L337 69 L322 72 L307 86 L282 132 L259 154 L224 158 L204 153 L171 153 L140 162 L67 164 Z');
+function leg(x,y,back=false){
+ ctx.save();ctx.translate(x,y);
+ const p=P(back?'M-7 -5 Q1 -9 9 -4 L11 10 L7 22 L17 30 L16 34 L-12 34 L-14 29 L-5 22 L-8 10 Z':'M-6 -5 Q3 -9 11 -3 L13 11 L8 23 L20 31 L18 35 L-13 35 L-15 30 L-5 22 L-8 9 Z');
+ filled(p,back?'#10051f':'#19072d',back?'#d92ab5':'#ff36ca',back?2:2.5,6);ctx.restore();
+}
+function drawV4(){
+ // soft ground shadow
+ ctx.save();ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(204,190,144,4,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ // far leg sits behind the belly; short, sturdy and clearly separate
+ leg(210,153,true);
+ const grad=ctx.createLinearGradient(0,38,0,170);grad.addColorStop(0,'#260d3d');grad.addColorStop(.55,'#19072d');grad.addColorStop(1,'#0d0619');
+ filled(body,grad,'#ff36ca',3.1,9);
+ // Cyan back plates follow the back curve, not a detached lightning bolt
+ const ridges=['M143 96 L151 86 L159 94','M159 89 L168 78 L176 88','M177 84 L186 73 L194 83','M195 81 L204 71 L212 82','M213 82 L222 73 L230 84','M231 83 L240 77 L248 86'];
+ // A faint lower sweep visually anchors the individual plates to the dinosaur's back.
+ stroke(P('M143 97 Q193 76 248 87'),'#168fae',1.15,3);
+ for(const d of ridges)stroke(P(d),'#31eaff',2.65,7);
+ // short neck crease adds structure without a stripe across the body
+ stroke(P('M270 98 Q278 92 285 94'),'#9b58dc',1.3,3);
+ // arm grows out of the shoulder: upper arm, palm and three hooked digits are one continuous silhouette
+ // Forelimb: a clear upper arm, bent elbow, forearm and small three-claw hand.
+ // The shoulder overlaps the torso outline so the limb reads as attached.
+ const arm=P('M280 108 Q286 104 292 109 Q296 113 293 119 L289 123 Q290 127 296 129 L303 132 Q306 134 303 137 L298 137 Q293 135 288 133 Q281 130 280 124 L276 119 Q275 115 280 108 Z');
+ filled(arm,'#18072b','#ff36ca',2.5,7);
+ // elbow crease and wrist separation give the bent limb anatomy
+ stroke(P('M283 119 Q286 121 289 123 M292 130 Q295 131 298 133'),'#a94bd0',1.15,3);
+ // Three separated fingers fan forward from the wrist; bright tips make the claws legible at game scale.
+ stroke(P('M299 131 Q303 130 306 133 Q308 135 305 137 M297 134 Q301 134 303 137 Q304 139 301 140 M294 133 Q298 135 299 138 Q299 140 296 141'),'#ff70dc',1.8,4);
+ stroke(P('M305 137 L308 134 M301 140 L303 137 M296 141 L297 138'),'#fff0fc',1.35,2.5);
+ // Tiny dark separations prevent the fingers from merging into a single mitten-like shape.
+ stroke(P('M299 134 L300 136 M302 133 L303 135'),'#6e287f',.9,1);
+ // Mouth sits inside the head silhouette: an inset dark opening, attached at the snout hinge.
+ // Upper snout remains the head's outer contour; the lower curve becomes a short jaw.
+ const mouth=P('M317 69 Q330 70 347 64 Q351 64 353 67 Q348 75 336 77 Q325 77 317 73 Z');
+ ctx.save();ctx.fillStyle='#090414';ctx.fill(mouth);ctx.restore();
+ stroke(mouth,'#ff63d7',1.9,5);
+ // Small upper teeth hang into the mouth; a couple of lower teeth keep it animal-like.
+ for(let i=0;i<4;i++){const xx=324+i*6;ctx.save();ctx.fillStyle='#f4eaff';ctx.beginPath();ctx.moveTo(xx,70);ctx.lineTo(xx+2,74+(i%2));ctx.lineTo(xx+4,69.5);ctx.closePath();ctx.fill();ctx.restore()}
+ ctx.save();ctx.fillStyle='#f4eaff';ctx.beginPath();ctx.moveTo(334,76);ctx.lineTo(336,73);ctx.lineTo(338,76);ctx.closePath();ctx.fill();ctx.restore()
+ // hollow amber eye: smaller than V3, irregular ring with dark vertical slit
+ ctx.save();ctx.translate(329,55);ctx.shadowColor='#ffc83e';ctx.shadowBlur=9;
+ const eye=P('M-7 0 Q-5 -8 2 -8 Q10 -7 10 1 Q9 8 2 9 Q-6 8 -7 0 Z');
+ ctx.fillStyle='#ffc83e';ctx.fill(eye);ctx.shadowBlur=0;ctx.fillStyle='#28112a';ctx.beginPath();ctx.ellipse(2,1,1.8,4.3,-.12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffe48b';ctx.lineWidth=1;ctx.stroke(eye);ctx.restore();
+ // near leg overlaps the torso edge; two short feet ground the silhouette
+ leg(229,154,false);
+ // subtle toe notches
+ stroke(P('M242 187 l-4 3 M249 187 l-3 3'),'#ff9be7',1.1,2);
+}
+function drawBase(){
+ filled(simple,'#18072b','#ff36ca',3,8);
+ const ridge=P('M143 96 L158 82 L171 91 L184 75 L198 84 L211 72 L225 82 L239 77 L251 86');stroke(ridge,'#31eaff',2.8,8);
+}
+function draw(){
+ ctx.clearRect(0,0,400,214);
+ if(mode==='v4')drawV4();else drawBase();
+ document.getElementById('mode').textContent='Mode: '+(mode==='v4'?'Ghostwild V6':'V1 silhouette');
+ document.getElementById('base').classList.toggle('active',mode==='base');
+ document.getElementById('v4').classList.toggle('active',mode==='v4');
+}
+document.getElementById('base').onclick=()=>{mode='base';draw()};
+document.getElementById('v4').onclick=()=>{mode='v4';draw()};
+document.getElementById('download').onclick=()=>{const a=document.createElement('a');a.download='neon-rex-ghostwild-v6.png';a.href=c.toDataURL('image/png');a.click()};
+draw();
+</script></body></html>
