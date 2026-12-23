@@ -153,6 +153,7 @@
             font-family:ui-monospace,Menlo,"Courier New",monospace }
   #bPause{ width:184px; height:34px; font-size:13px; letter-spacing:.3em }
   #bFire{ width:184px; height:54px }
+  #ib157{ display:none; position:fixed; z-index:9; margin:0; padding:0; min-width:0; font-size:15px; letter-spacing:.16em; border-radius:14px }   /* build 157 */
 
   #padMenu{ display:none; flex-wrap:wrap; gap:8px; justify-content:center; padding:2px 0 }
 
@@ -772,7 +773,7 @@ function useWorld(){ ctx = ctxW; }
 function useTop(){ ctx = ctx2; }
 var wBlank = true;                 /* the world layer is empty (the garage covers the stage) */
 var W = 800, H = 500; // Base logical resolution
-var BUILD_NO = 156;     /* build 99: Carlos's 2nd garage notes (classic lock, bigger NEW dot, green 'changed' dot, MODS, Q / E chevrons). Bump it with every build. */
+var BUILD_NO = 164;     /* build 99: Carlos's 2nd garage notes (classic lock, bigger NEW dot, green 'changed' dot, MODS, Q / E chevrons). Bump it with every build. */
 
 /* ------------------------------------------------------------------
    TYPE SCALE  (2026-09-04)
@@ -929,7 +930,7 @@ function steer146(input, agility, resp, dt){
 }
 function killFill146(sh){
   if (!BOLT146 || learn) return;
-  dBank += sh.od ? KILL_OD146 : KILL_BOLT146;
+  dBank += sh.od ? (B157 ? KILL_OD157[Math.min(odTop157, KILL_OD157.length - 1)] : KILL_OD146) : KILL_BOLT146;   /* build 157: 5 / 4 / 3 % */
   while (dBank >= 1){ dBank -= 1; giveBolt('kill'); }
 }
 /* the trigger gate: src bits 1 = the phone button, 2 = the bar under the gas (a slide), 4 = SPACE */
@@ -1138,6 +1139,7 @@ var i148Rows = [];
 function drawInfo148(){
   overlay(0.92);
   var tch = TOUCH, n = INFO_PAGES, i, j;
+  if (B157) i157See(infoPage);   /* build 157: this topic has been read */
   glowText(T('HOW_IT_WORKS'), W/2, tch ? 56 : 52, TS.SUB, '#21e6ff', 'center', 20);
   ctx.fillStyle = 'rgba(124,58,237,.8)'; ctx.fillRect(W/2 - 160, tch ? 68 : 62, 320, 2);
   var top = tch ? 86 : 80, bot = tch ? 476 : 452, LX = 22, LW = tch ? 214 : 204, PX = LX + LW + 16, PW = W - PX - 22;
@@ -1148,6 +1150,7 @@ function drawInfo148(){
     ctx.fillStyle = sel ? 'rgba(33,230,255,.10)' : 'rgba(10,5,22,.6)'; i148rr(LX, ry, LW, rh, 10); ctx.fill();
     if (sel){ ctx.shadowColor = c; ctx.shadowBlur = 12; }
     ctx.lineWidth = sel ? 2.5 : 1; ctx.strokeStyle = sel ? c : 'rgba(207,214,255,.22)'; i148rr(LX, ry, LW, rh, 10); ctx.stroke();
+    if (B157 && !sel){ ctx.shadowBlur = 0; i157Glow(i, LX, ry, LW, rh, c); }   /* build 157: not read yet */
     ctx.shadowBlur = 0;
     i148Disp(fs);
     if (ctx.measureText(nm).width > maxW && nm.indexOf(' ') > 0){       /* two lines, split nearest the middle */
@@ -3370,6 +3373,7 @@ function reset(){
   cars=[]; spawnT=0.8; msgs=[]; flash=0; hitFlash=0; pickups=[]; dinoT=0;
   shots=0; pshots=[]; blasts=[]; odT=0; odShotN=0; fireCd=0; wrkClear141(); dr147T=0; dr147Off=0; fk147=-99;   /* build 147 */   /* build 141 */
   stkClear144();                        /* build 144 */
+  rw164Clear();                         /* build 164 */
   bite150Clear();                       /* build 150 */
   cp154.n=0; cp154.t=0; unl154Clear();  /* build 154 */
   dBank=0; dPot=0; drifting=false;
@@ -3394,6 +3398,7 @@ function reset(){
   propRun=(propRun+1)|0;                /* build 81: a new run reshuffles the two-look roadside props */
   hwActReset();                         /* build 88: and the Halloween activator's laps */
   csh152Reset();                        /* build 152: the run's cash (a run still open is closed like a quit) */
+  rv157Reset();                         /* build 157: the carrier rival */
   ensure(MAXZ+Z_CAR+CH); cAnchor=curveAt(Z_CAR);
 }
 /* pickups are placed in bands down the leg so they never land on top of
@@ -3406,6 +3411,7 @@ function addPickup(kind,lo,hi){
 
 function say(text,color,big,icon,life){
   msgs.push({t:text, c:color||'#ffffff', life:(life||1.9), big:!!big, icon:icon||null});
+  if (rw164) rw164Say(msgs[msgs.length-1]);   /* build 164 */
   if (msgs.length>5) msgs.shift();
 }
 /* A chip row instead of a sentence. What a leg carries — hearts, bolts, a
@@ -5366,6 +5372,7 @@ function syncPad(){
   padState=state; padAudio=audioMode; padLang=lang; padMode=mode; padFull=fsNow; padFps=fpsOn;   /* build 116: padFps */
   var driving = (state==='playing' || state==='tutorial');
   padDrive.style.display = driving ? 'flex' : 'none';
+  ib157Sync();                         /* build 157: HOW IT WORKS' BACK on a phone */
   /* The garage lays its arrows out as a cross, which needs grid rather than
      the wrapping row the remaining screens use. */
   padMenu.style.display  = driving ? 'none' : (state==='garage' ? '' : 'flex');   /* build 97: the CSS lays the garage out */
@@ -5439,6 +5446,7 @@ function syncPad(){
     state==='info'     ? [[INFO148?'\u25B2':'\u25C0','infoPrev','nav'],[INFO148?'\u25BC':'\u25B6','infoNext','nav'],   /* build 148: up / down the list */
                           [T('MOB_BACK'),'back','']] :
                          [[T('MOB_BACK'),'back','']];
+  if (B157 && state==='info' && INFO148){ padMenu.style.display='none'; ib157Place(); setTimeout(ib157Place, 50); return; }   /* build 157: tap the topics; BACK = #ib157 (placed once the menu strip is gone) */
   defs.forEach(function(dfn){
     padMenu.appendChild(padBtn(dfn[0],dfn[1],dfn[2]));
   });
@@ -5496,7 +5504,7 @@ function trySpawn(){
   var lv=lvPick138(), lx=lv?LV_LEN[lv]-HIT_BACK:0, blockL={};   /* build 138: a limo / car carrier next? (tvRnd only) */
   var win=clusterWin(lap), near=0, blocked={}, i, d;
   for (i=0;i<cars.length;i++){
-    d=cars[i].lx ? lvGap(cars[i],z,0) : Math.abs(cars[i].z - z);   /* build 138: a long body counts its whole length */
+    d=cars[i].lx && !cars[i].tk ? lvGap(cars[i],z,0) : Math.abs(cars[i].z - z);   /* build 138: a long body counts its whole length */
     if (d < win) near++;
     if (d < 2800) blocked[cars[i].lane]=true;
     if (lv){ if (lvGap(cars[i],z,lx) < 2800) blockL[cars[i].lane]=true;
@@ -5514,7 +5522,7 @@ function trySpawn(){
   cars.push({
     z:z, lane:lane, x:LANES[lane],
     speed: TR128 ? top*(TR_MIN+Math.random()*(1-TR_MIN)) : top*(0.55+Math.random()*0.45),   /* build 128: 80-100 % */
-    color: weav ? tvSwCol() : ZN.traffic[(Math.random()*ZN.traffic.length)|0],   /* build 114: tvSwCol (amber-peach in ALIEN PLAINS) */
+    color: weav ? tvSwCol() : tv161Col(ZN.traffic[(Math.random()*ZN.traffic.length)|0]),   /* build 161: mint -> lilac */   /* build 114: tvSwCol (amber-peach in ALIEN PLAINS) */
     passed:false,
     weaver:weav, phase:weav?'wait':null, sigT:0, moveT:0, sigDir:0,
     fromX:0, toLane:0,
@@ -5547,6 +5555,7 @@ function giveBolt(src){             /* build 96: src = 'pickup' / 'drift' / 'nm'
   if (learn && tut) tut.bolt=src;   /* build 124: D4 waits for a drift bolt */
   if (odT>0){                       /* already lit: top it back up */
     odT=OD_TIME; addScore(500); react('fire');   /* build 94 */
+    odTop157++;                       /* build 157: one more top-up in this overdrive */
     prOd(src);                        /* build 96 */
     say(T('T_OD_REFRESH'),'#ffd23f',true,'bolt');
     overdriveSfx();
@@ -5554,7 +5563,7 @@ function giveBolt(src){             /* build 96: src = 'pickup' / 'drift' / 'nm'
   }
   shots++;
   if (shots>=MAX_SHOTS){            /* the last slot tips you over (146: the fourth) */
-    shots=0; odT=OD_TIME; odShotN=0; flash=1; react('fire');   /* build 94 */
+    shots=0; odT=OD_TIME; odShotN=0; flash=1; react('fire'); odTop157=0;   /* build 94 */   /* build 157: a fresh overdrive */
     prOd(src);                        /* build 96 */
     shake=Math.max(shake,7);
     say(T('T_OD_ON')+OD_TIME+'s','#ffd23f',true,'bolt');
@@ -5600,7 +5609,7 @@ function crash(rear, side){   /* build 147: side = a long one's side (its own wo
     invT=Math.max(invT,0.9);         /* long enough for it to get through you,
                                         far too short to be a free battering ram */
     crashSfx();
-    say(T(side?'T_SIDE147':'T_REAR'),'#ffd23f',false,null,1.3);
+    say(side===2 ? s157('RVC') : T(side?'T_SIDE147':'T_REAR'),'#ffd23f',false,null,1.3);   /* build 157: 2 = the rival */
     prCrash(true);                   /* build 96: a rear tap (breaks ANTENNA BALL) */
     return;                          /* no health, no clock, dPot untouched */
   }
@@ -5730,7 +5739,8 @@ function update(dt){
   fxStep(dt);                          /* build 83: the screen-effects layer */
   garTick(dt);                         /* build 97: the showroom's clock (NEW, trail preview) */
   trailStep(dt);                       /* build 94 */
-  for (i=msgs.length-1;i>=0;i--){ msgs[i].life-=dt; if (msgs[i].life<=0) msgs.splice(i,1); }
+  var up164=rw164Up();                 /* build 164: a card waits behind the FOR SALE flyer */
+  for (i=msgs.length-1;i>=0;i--){ if (up164 && !msgs[i].h164) continue; msgs[i].life-=dt; if (msgs[i].life<=0) msgs.splice(i,1); }
 
   /* The cutscene owns the frame. Everything below this line — the clock,
      collision, spawning, scoring — is simply not reached, which is how
@@ -6026,7 +6036,7 @@ function update(dt){
             if (k<0||k>3) continue;
             ok=true;
             for (var q=0;q<cars.length;q++){
-              if (cars[q]!==c && cars[q].lane===k && (cars[q].lx ? lvGap(cars[q],c.z,0) : Math.abs(cars[q].z-c.z))<4200){ ok=false; break; }   /* build 138: a long body's whole length */
+              if (cars[q]!==c && cars[q].lane===k && (cars[q].lx && !cars[q].tk ? lvGap(cars[q],c.z,0) : Math.abs(cars[q].z-c.z))<4200){ ok=false; break; }   /* build 138: a long body's whole length */
             }
             if (ok) opts.push(k);
           }
@@ -6063,6 +6073,7 @@ function update(dt){
         addScore(killScore());
         prKill();                         /* build 96: the dino */
         bite150();                        /* build 150: every 3rd car eaten */
+        if (B157) rv157Pick(c);           /* build 157 */
         dinoKill151(c);                   /* build 151: stickers, wreck parts, 5 % of the bolt bar */
         csh152Kill(c);                    /* build 152: its row of bills */
         cars.splice(i,1);
@@ -6092,6 +6103,7 @@ function update(dt){
 
   for (i=pickups.length-1;i>=0;i--){
     var pk=pickups[i];
+    if (pk.fl157) continue;              /* build 157: still in the air */
     var pdz=pk.z-position-Z_CAR, pdzPrev=pdz+speed*dt;
     if (pdz<-3000){ pickups.splice(i,1); continue; }
     var reach = pk.kind==='dino' ? DINO_R : HEART_R;
@@ -6272,6 +6284,7 @@ function update(dt){
       var tc2=hits[hk];
       blasts.push({z:tc2.z, x:tc2.x, t:0, isBlast:true});
       lvBoom138(tc2);                            /* build 138 */
+      if (B157 && rv157Pick(tc2) && B158) sh.rv157 = 2;   /* build 157: a carrier's car may race off (158: never hit by this round) */
       wrkKill141(tc2,sh);                        /* build 141: wreck parts */
       csh152Kill(tc2);                           /* build 152: its row of bills (limo: + the briefcase; ice truck: the fine) */
       stkKill144(tc2,sh);                        /* build 144: stickers on the lens */
@@ -6283,6 +6296,7 @@ function update(dt){
       blip(150,0.20,'sawtooth',0.16);
       if (sh.left!==undefined) sh.left--;
     }
+    if (B157) rv157Shot(sh);                     /* build 157: the rival takes a hit */
     if (sh.left<=0 || sh.z>position+MAXZ || (sh.zEnd && sh.z>=sh.zEnd)) pshots.splice(i,1);   /* build 153: its reach */
   }
   for (i=blasts.length-1;i>=0;i--){
@@ -6290,7 +6304,9 @@ function update(dt){
     if (blasts[i].t>=1 || blasts[i].z<position-3000) blasts.splice(i,1);
   }
   wrkStep141(dt);                      /* build 141: wreck parts */
+  if (B157){ if (B158) rv158Step(dt); else rv157Step(dt); }   /* build 157: the carrier rival + a thrown power-up (158: his rules) */
   stkStep144(dt);                      /* build 144: stickers */
+  rw164Step(dt);                       /* build 164: the FOR SALE flyer */
   bite150Step(dt);                     /* build 150: the dino bite */
   cp154Step(dt); unl154Step(dt);       /* build 154 */
 
@@ -8706,7 +8722,7 @@ function handPick(h,T){
   var best=null, bs=1e9, zc=position+Z_CAR;
   for (var i=0;i<cars.length;i++){
     var c=cars[i];
-    if (c.passed || c.z-zc<2500 || c.lx) continue;   /* build 138: never a long one */
+    if (c.passed || c.z-zc<2500 || (c.lx && !c.tk)) continue;   /* build 138: never a long one */
     var req=(h.zP-c.z)/T, vmin=Math.max(1600,c.speed*0.5), vmax=Math.min(8800,c.speed*1.6);
     if (req<vmin || req>vmax) continue;
     var sc=Math.abs(Math.log(req/c.speed)) + (c.x*h.side>0?0:0.35) + (c.weaver?0.3:0);
@@ -9480,7 +9496,7 @@ function drawNearMissPops(){
     /* cool -> hot as the pass gets closer, matching the game's own ramp */
     var col = np.x ? nm156Col(np.x) : (np.m>=1.25 ? '#ff2fbe' : (np.m>=0.95 ? '#ffd23f' : '#8ef4ff'));   /* build 156 */
     ctx.globalAlpha=Math.max(0,a);
-    if (np.x) glowText('x'+np.x, x, y, 17+(np.x-2)*2, col, 'center', 12);
+    if (np.x){ if (B157) nm157Pop('x'+np.x, x, y, 17+(np.x-2)*2, col); else glowText('x'+np.x, x, y, 17+(np.x-2)*2, col, 'center', 12); }   /* build 157 */
     else glowText('x'+np.m.toFixed(1), x, y, 15+np.m*4, col, 'center', 12);
     ctx.globalAlpha=1;
   }
@@ -9642,10 +9658,12 @@ function tvAssign(c){             /* called for every new car (spawner + tutoria
   if (c.weaver){ c.vt=tvPick(TV_SW); c.color=tvZ().y; }
   else if (TV_RIVAL && !c.scripted && tvRnd()<TV_RIVAL){ c.vt='rival'; c.lk=tvRandLook(); }   /* build 115: pick 9 */
   else { c.vt=TV_REG[(tvRnd()*TV_REG.length)|0]; tv7Pick(c); }   /* build 137: tree + bob phase */
+  tv162Long(c);                     /* build 162: a 3D truck is solid along its whole body */
 }
-function tvHeight(vt){
+function tvHeight(vt){ return tvHeight114(vt)*tv161K(vt); }   /* build 161: some are taller */
+function tvHeight114(vt){
   switch(vt){
-    case 'box': case 'tank': return 0.66*TV_TRUCK_H;
+    case 'box': case 'tank': return tvTrkH();
     case 'sedan': case 'cab': return 0.60;
     case 'coupe': case 'racer': return 0.50;
     case 'rival': return 0.62;          /* build 115: paintCar's body height */
@@ -9716,8 +9734,9 @@ function tvSign(y,txt,col){        /* a lit roof sign */
 function tvSedan(col,st,paint){
   tvTyres(0.15);
   var f=paint||tvFill(col), lc=paint?'#0a0612':col;
+  if (!tv3B){   /* build 161 */
   tvTrap(-0.36,0.84,-0.60,0.58,0.05); ctx.fillStyle=f; ctx.fill(); tvStroke(lc,0.045);
-  tvTrap(-0.38,0.70,-0.56,0.48,0.03); ctx.fillStyle=paint?'rgba(14,8,30,.85)':'rgba(120,200,255,.16)'; ctx.fill();
+  tvTrap(-0.38,0.70,-0.56,0.48,0.03); ctx.fillStyle=paint?'rgba(14,8,30,.85)':'rgba(120,200,255,.16)'; ctx.fill(); }
   rr(-0.5,-0.40,1,0.32,0.07); ctx.fillStyle=f; ctx.fill(); tvStroke(lc,0.045);
   if (tvDet){ ctx.fillStyle=paint?'rgba(0,0,0,.25)':hexA(col,0.35); ctx.fillRect(-0.44,-0.335,0.88,tvLw(0.012)); }
   tvTails(0.24,-0.34,0.21,0.075,st);
@@ -9726,18 +9745,20 @@ function tvSedan(col,st,paint){
 function tvHatch(col,st,paint){
   tvTyres(0.15);
   var f=paint||tvFill(col), lc=paint?'#0a0612':col;
+  if (!tv3B){   /* build 161 */
   tvTrap(-0.40,0.92,-0.66,0.74,0.08); ctx.fillStyle=f; ctx.fill(); tvStroke(lc,0.045);
-  tvTrap(-0.42,0.74,-0.62,0.62,0.04); ctx.fillStyle=paint?'rgba(14,8,30,.85)':'rgba(120,200,255,.16)'; ctx.fill();
+  tvTrap(-0.42,0.74,-0.62,0.62,0.04); ctx.fillStyle=paint?'rgba(14,8,30,.85)':'rgba(120,200,255,.16)'; ctx.fill(); }
   rr(-0.5,-0.44,1,0.36,0.08); ctx.fillStyle=f; ctx.fill(); tvStroke(lc,0.045);
-  if (tvDet){ ctx.fillStyle=paint?'rgba(0,0,0,.35)':hexA(col,0.8); ctx.fillRect(-0.30,-0.685,0.60,0.03); }   /* roof lip */
+  if (tvDet && !tv3B){ ctx.fillStyle=paint?'rgba(0,0,0,.35)':hexA(col,0.8); ctx.fillRect(-0.30,-0.685,0.60,0.03); }   /* roof lip */
   tvTails(0.37,-0.52,0.10,0.20,st);
   tvPlate(-0.27); tvThird(-0.645,st);
 }
 function tvCoupe(col,st,paint,deco){
   tvTyres(0.14,true);
   var f=paint||tvFill(col), lc=paint?'#0a0612':col;
+  if (!tv3B){   /* build 161 */
   tvTrap(-0.30,0.74,-0.50,0.44,0.05); ctx.fillStyle=f; ctx.fill(); tvStroke(lc,0.045);
-  tvTrap(-0.31,0.62,-0.47,0.36,0.03); ctx.fillStyle=paint?'rgba(14,8,30,.85)':'rgba(120,200,255,.16)'; ctx.fill();
+  tvTrap(-0.31,0.62,-0.47,0.36,0.03); ctx.fillStyle=paint?'rgba(14,8,30,.85)':'rgba(120,200,255,.16)'; ctx.fill(); }
   rr(-0.5,-0.34,1,0.27,0.06); ctx.fillStyle=f; ctx.fill(); tvStroke(lc,0.045);
   if (deco) deco();
   tvGlowRect(-0.44,-0.285,0.88,0.05,st.brk?'#ff3a3a':'#ff4747',st.brk?1.1:0.28);      /* full-width strip */
@@ -9752,8 +9773,9 @@ function tvCoupe(col,st,paint,deco){
 function tvPickup(col,st,paint){
   tvTyres(0.18,true);
   var f=paint||tvFill(col), lc=paint?'#0a0612':col;
+  if (!tv3B){   /* build 161 */
   rr(-0.40,-0.70,0.80,0.32,0.06); ctx.fillStyle=f; ctx.fill(); tvStroke(lc,0.045);          /* cab */
-  rr(-0.26,-0.655,0.52,0.13,0.03); ctx.fillStyle=paint?'rgba(14,8,30,.85)':'rgba(120,200,255,.16)'; ctx.fill();
+  rr(-0.26,-0.655,0.52,0.13,0.03); ctx.fillStyle=paint?'rgba(14,8,30,.85)':'rgba(120,200,255,.16)'; ctx.fill(); }
   ctx.fillStyle='#07040d'; ctx.fillRect(-0.47,-0.445,0.94,0.05);                          /* the bed's inside */
   rr(-0.5,-0.42,1,0.32,0.04); ctx.fillStyle=f; ctx.fill(); tvStroke(lc,0.045);               /* tailgate */
   if (tvDet){ ctx.fillStyle=paint?'rgba(0,0,0,.35)':hexA(col,0.5); ctx.fillRect(-0.09,-0.36,0.18,0.035); }
@@ -9769,9 +9791,11 @@ function tvSuv(col,st,paint){
   if (tvDet){ ctx.fillStyle=hexA(paint?'#ffffff':col,0.5); ctx.fillRect(-0.40,-0.835,0.06,0.04); ctx.fillRect(0.34,-0.835,0.06,0.04);
     ctx.fillRect(-0.40,-0.84,0.80,tvLw(0.015)); }
   /* the spare wheel */
+  if (tvTY!==1){ ctx.save(); ctx.translate(0,-0.34); ctx.scale(1,1/tvTY); ctx.translate(0,0.34); }   /* build 161: still round on a taller body */
   ctx.fillStyle='#05030a'; ctx.beginPath(); ctx.arc(0,-0.34,0.165,0,Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.arc(0,-0.34,0.095,0,Math.PI*2); ctx.strokeStyle=hexA(col,0.6); ctx.lineWidth=tvLw(0.03); ctx.stroke();
   if (tvDet){ ctx.fillStyle=hexA(col,0.45); ctx.beginPath(); ctx.arc(0,-0.34,0.03,0,Math.PI*2); ctx.fill(); }
+  if (tvTY!==1) ctx.restore();
   tvTails(0.39,-0.54,0.09,0.22,st);
   tvRect(-0.5,-0.15,1,0.05,'#07040d'); tvThird(-0.785,st);
 }
@@ -9805,16 +9829,16 @@ function tvChassis(st){
   tvHazardBar(-0.30,-0.19,0.60,0.07);
   ctx.fillStyle='#07040d'; ctx.fillRect(-0.5,-0.25,1,0.06);
 }
-function tvTruckLamps(top){        /* three amber ID lamps + two corner markers, one glow */
+function tvTruckLamps(top,rd){        /* three amber ID lamps + two corner markers, one glow */
   var Z=tvZ();
   ctx.shadowColor=Z.a; ctx.shadowBlur=blur(Math.min(10,tvW*0.18)); ctx.fillStyle=Z.al;
   ctx.beginPath();
   for (var k=-1;k<=1;k++){ ctx.moveTo(k*0.085+0.022,top+0.035); ctx.arc(k*0.085,top+0.035,0.022,0,Math.PI*2); }
-  ctx.rect(-0.47,top+0.02,0.06,0.03); ctx.rect(0.41,top+0.02,0.06,0.03);
+  if (!(rd && B162)){ ctx.rect(-0.47,top+0.02,0.06,0.03); ctx.rect(0.41,top+0.02,0.06,0.03); }   /* build 162: a round tank has no corners up there */
   ctx.fill(); ctx.shadowBlur=0;
 }
 function tvBox(st){
-  var Z=tvZ(), H=0.66*TV_TRUCK_H, top=-H, bot=-0.25;
+  var Z=tvZ(), H=tvTrkH(), top=-H, bot=-0.25;
   tvChassis(st);
   ctx.fillStyle='#15121f'; ctx.fillRect(-0.5,top,1,bot-top);
   /* the roll-up door: ribbed metal slats */
@@ -9837,7 +9861,7 @@ function tvBox(st){
   tvTails(0.425,bot-0.20,0.07,0.11,st);
 }
 function tvTank(st){
-  var Z=tvZ(), zid=tvZid(), H=0.66*TV_TRUCK_H, cy=-0.25-(H-0.25)*0.50, ry=(H-0.25)*0.52, rx=0.49;
+  var Z=tvZ(), zid=tvZid(), H=tvTrkH(), cy=-0.25-(H-0.25)*0.50, ry=(H-0.25)*0.52, rx=0.49;
   var hw=(zid==='haunted'), al=(zid==='vapor-edit');
   tvChassis(st);
   ctx.fillStyle='#07040d'; ctx.fillRect(-0.30,-0.30,0.60,0.08);         /* saddle */
@@ -9896,7 +9920,7 @@ function tvTank(st){
     for (var r2=lb-0.05; r2>lt; r2-=0.065){ ctx.moveTo(lx,r2); ctx.lineTo(lx+0.10,r2); }
     ctx.stroke();
   }
-  tvTruckLamps(cy-ry-0.075);
+  tvTruckLamps(cy-ry-0.075,1);
   tvTails(0.40,-0.245,0.10,0.07,st);
 }
 function tvCabBody(vt,st){         /* the yellow lane-switcher cars (pick 3) */
@@ -9910,21 +9934,22 @@ function tvCabBody(vt,st){         /* the yellow lane-switcher cars (pick 3) */
       for (r=0;r<2;r++) for (i=0;i<n;i++) if (!((i+r)%2)) ctx.rect(-0.48+i*cw,-0.215+r*0.042,cw,0.042);
       ctx.fill();
     } else tvRect(-0.48,-0.215,0.96,0.084,'#3a3020');
-    tvSign(-0.69,'TAXI');
+    if (!tv3B) tvSign(-0.69,'TAXI');
   } else if (vt==='minicab'){       /* mini cab */
     tvHatch(y,st,y);
     tvRect(-0.5,-0.33,1,tvLw(0.03),'#0c0810');
     if (tvDet){ ctx.fillStyle='#0c0810'; ctx.fillRect(-0.12,-0.23,0.24,0.08); tvText('TAXI',0,-0.19,0.055,y); }
-    tvSign(-0.76,'TAXI');
+    if (!tv3B) tvSign(-0.76,'TAXI');
   } else if (vt==='works'){         /* works pickup: hazard tailgate + a roof beacon bar */
     tvPickup(y,st,y);
     tvHazardBar(-0.40,-0.33,0.80,0.07);
+    if (tv3B) return;                 /* build 161: the beacon stands on the 3D cab */
     var on=(Math.floor(tvNow/180)%2)===0;
     tvRect(-0.30,-0.745,0.60,0.045,'#2a2010');
     tvGlowRect(on?-0.28:0.04,-0.74,0.24,0.035,on?Z.a:Z.al,0.5);
     tvRect(on?0.04:-0.28,-0.74,0.24,0.035,'rgba(120,90,20,.8)');
   } else if (vt==='racer'){         /* stripe racer */
-    tvCoupe(y,st,y,function(){ ctx.fillStyle='#0c0810'; ctx.fillRect(-0.13,-0.47,0.075,0.40); ctx.fillRect(0.055,-0.47,0.075,0.40); });
+    tvCoupe(y,st,y,function(){ ctx.fillStyle='#0c0810'; var y1=tv3B?-0.34:-0.47, h1=-0.07-y1; ctx.fillRect(-0.13,y1,0.075,h1); ctx.fillRect(0.055,y1,0.075,h1); });
   }
 }
 
@@ -9937,9 +9962,10 @@ function tvState(c,zRel){
   return TVST;
 }
 function drawTraffic(c){
-  if (c.lx){ lvDraw138(c); return; }   /* build 138: a limo / car carrier */
+  if (c.lx && !c.tk){ lvKY=tv162KY(c.vt); lvDraw138(c); lvKY=1; return; }   /* build 138: a limo / car carrier (162: its height; not the solid trucks) */
   if (!TV_MODE || !c.vt){ drawTrafficOld(c); return; }
-  var zRel=c.z-position;
+  var zRel=c.z-position, L3=tv161L(c), TY=tv161K(c.vt);   /* build 161: a 3D body's length (0 = flat), the height stretch */
+  if (L3 && zRel>LV_NEAR+60-L3 && zRel<=MAXZ) tv161Body(c,zRel,L3);
   if (zRel<=180||zRel>MAXZ) return;
   var p=projTo(PJ_CAR,zRel), a=1-fogAt(zRel);
   var w=CAR_W*p.ppu, hk=tvHeight(c.vt), h=w*hk, sw=tvIsSw(c.vt), Z=tvZ();
@@ -9970,10 +9996,11 @@ function drawTraffic(c){
   var st=tvState(c,zRel);
   if (c.vt==='rival'){ ctx.save(); ctx.translate(x,p.y); tvDrawRival(c,w,st); ctx.restore(); ctx.globalAlpha=1; return; }   /* build 115 */
   ctx.save(); ctx.translate(x,p.y); ctx.scale(w,w);
-  tvW=w; tvDet=w>=22;
+  tvW=w; tvDet=w>=22; tv3B=(L3 && w>=TV161.minW)?1:0;
   var tr=TREE137 && c.tree;          /* build 137 */
   if (hv||tr) tv7Step(w);
   if (hv){ ctx.translate(0,-(HOV_LIFT+HOV_BOB*Math.sin(tvNow/HOV_BOB_MS+(c.hph||0)))); tv7HovPre(); tvNoTyre=1; }
+  if (TY!==1){ ctx.save(); ctx.scale(1,TY); tvTY=TY; }
   switch(c.vt){
     case 'hatch': tvHatch(c.color,st); break;
     case 'sedan': tvSedan(c.color,st); break;
@@ -9984,9 +10011,11 @@ function drawTraffic(c){
     case 'tank': tvTank(st); break;
     default: tvCabBody(c.vt,st);
   }
+  if (TY!==1){ ctx.restore(); tvTY=1; }
+  tv3B=0;
   if (hv){ tvNoTyre=0; tv7HovPost(); }
   if (tr) tv7Tree(c);
-  if (st.sig) tvChev(-hk-0.20-(c.vt==='cab'||c.vt==='minicab'||c.vt==='works'?0.10:0), st.sig);
+  if (st.sig) tvChev(-(L3 && w>=TV161.minW ? tv161Top(c,zRel,L3,p.y,w,hk) : hk)-0.20-(c.vt==='cab'||c.vt==='minicab'||c.vt==='works'?0.10:0), st.sig);
   ctx.restore();
   ctx.globalAlpha=1;
 }
@@ -10128,7 +10157,7 @@ function tv7TreePaint(){            /* origin = the roof (the pickup's bed); col
 function tv7Tree(c){                /* in the car's frame (car widths, lifted if it hovers) */
   var r=TV7_ROOF[c.vt], zid=tvZid(), T, yb, ww, s;
   if (!r || zid==='haunted') return;                    /* his pick: VAPOR + ALIEN PLAINS */
-  tv7Z=(zid==='vapor-edit')?1:0; T=TV7_TC[tv7Z]; yb=r[0]; ww=r[1];
+  tv7Z=(zid==='vapor-edit')?1:0; T=TV7_TC[tv7Z]; yb=r[0]*tv161K(c.vt); ww=r[1];
   tv7Ph=(Math.floor(tvNow/420)+c.tree)%2;
   ctx.strokeStyle=T.sp; ctx.lineWidth=tvLw(0.014); ctx.beginPath();     /* two tie-down ropes to the roof edges */
   ctx.moveTo(-ww*0.46,yb); ctx.lineTo(-0.05*TREE_K,yb-0.16*TREE_K);
@@ -10288,12 +10317,12 @@ function lvMake138(c,lv){             /* trySpawn: a long vehicle instead of tvA
   else { c.crk='B'; c.ld=[]; for (var i=0;i<8;i++){ var lk=tvRandLook(); c.ld.push({lk:lk, sc:tvMix135(lk.paint.a,0.55)}); } }   /* his pick: any garage combo (sc: its side colour, made once) */
 }
 function lvGap(q,z,lx){               /* road distance between car q's body and a body from z to z+lx (regular: |q.z-z|) */
-  return Math.max(z-(q.z+(q.lx||0)), q.z-(z+lx));
+  return Math.max(z-(q.z+(q.tk?0:q.lx||0)), q.z-(z+lx));   /* build 162: the trucks as before */
 }
 function lvQueue138(){                /* update(), before the cars move: nobody drives through a long body */
-  for (var i=0;i<cars.length;i++){ var L=cars[i]; if (!L.lx) continue;
+  for (var i=0;i<cars.length;i++){ var L=cars[i]; if (!L.lx || L.tk) continue;
     for (var j=0;j<cars.length;j++){ var q=cars[j]; if (q===L || Math.abs(q.x-L.x)>0.30) continue;
-      if (q.z<L.z){ if (L.z-(q.z+(q.lx||0))<LV_QGAP && q.speed>L.speed) q.speed=L.speed; }   /* behind it: queue */
+      if (q.z<L.z){ if (L.z-(q.z+(q.tk?0:q.lx||0))<LV_QGAP && q.speed>L.speed) q.speed=L.speed; }   /* behind it: queue */
       else if (q.z-(L.z+L.lx)<LV_QGAP && q.speed<L.speed) L.speed=q.speed;                 /* ahead of it: it slows */
     }
   }
@@ -10303,14 +10332,16 @@ function lvRear138(c,dz){             /* after a rear tap from a long one: stay 
   if (rel>50) t=(HIT_FRONT-dz)/rel; else if (rel<-50) t=(dz+HIT_BACK+c.lx)/(-rel);
   invT=Math.max(invT, Math.min(LV_SAFE, t+0.1));
 }
-function lvBoom138(c){ if (c.lx) blasts.push({z:c.z+c.lx*0.6, x:c.x, t:0, isBlast:true}); if (c.vt==='ice') iceWind140(c); }   /* build 140: the jingle runs down */   /* the second blast */
+function lvBoom138(c){ if (c.lx && !c.tk) blasts.push({z:c.z+c.lx*0.6, x:c.x, t:0, isBlast:true}); if (c.vt==='ice') iceWind140(c); }   /* build 140: the jingle runs down */   /* the second blast */
 function lvTick138(){                 /* render(), after tv7Tick: prune unused sprites */
   if (tv7F%600) return;
   for (var p=0;p<2;p++) for (var k in lvSp[p]) tv7Prune(lvSp[p][k]);
+  for (p=0;p<2;p++) for (k in TV163_SP[p]) tv7Prune(TV163_SP[p][k]);
+  sr164Tick();
 }
 
 /* ---- perspective helpers (road units; heights k in car widths) ---- */
-function lvPt(zr,xr,k,o){ projTo(lvP,zr); o.x=W/2+lvP.ppu*(bend(zr)+xr-playerX); o.y=lvP.y-k*CAR_W*lvP.ppu; o.s=lvP.ppu*CAR_W; return o; }
+function lvPt(zr,xr,k,o){ projTo(lvP,zr); o.x=W/2+lvP.ppu*(bend(zr)+xr-playerX); o.y=lvP.y-k*lvKY*CAR_W*lvP.ppu; o.s=lvP.ppu*CAR_W; return o; }   /* build 162: lvKY */
 function lvPath(zb,L,xr,f0,f1,k0,k1,n,add){   /* a strip on the vertical side plane at road x xr, length shares f0..f1, heights k0..k1 (add: one more subpath) */
   var za=Math.max(LV_NEAR,zb+Math.max(f0,lvW0)*L), zc=zb+Math.min(f1,lvW1)*L, i, z;   /* build 139: inside the side's window */
   if (zc<=za+1) return false;
@@ -10332,7 +10363,7 @@ function lvGlowPath(zb,L,xr,f0,f1,k0,k1,n,col,halo){   /* a lit strip: a soft wi
   if (lvPath(zb,L,xr,f0,f1,k0,k1,n)){ ctx.fillStyle=col; ctx.fill(); }
 }
 function lvWheel(zb,L,xr,f,r,hub,k){
-  var z=zb+f*L; if (z<LV_NEAR+60 || f<lvW0 || f>lvW1) return; if (k===undefined) k=r;
+  var z=zb+f*L; if (z<LV_NEAR+60 || f<lvW0 || f>lvW1) return; if (k===undefined) k=r; k/=lvKY;   /* build 162: wheels stay round, on the road */
   lvPt(z,xr,k,lvA); var cx=lvA.x, cy=lvA.y, ry=r*lvA.s, d=r*CAR_W*1200;
   lvPt(z-d,xr,k,lvB); var x1=lvB.x; lvPt(z+d,xr,k,lvB); var rx=Math.max(1,Math.abs(lvB.x-x1)/2);
   ctx.fillStyle='#05030a'; ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.fill();
@@ -10379,7 +10410,7 @@ function lvDraw138(c){
   tvNow=performance.now();
   projTo(lvP,zs); var w0=CAR_W*lvP.ppu, off=bend(zs)+c.x-playerX, x0=W/2+lvP.ppu*off;
   if (zb>180 && w0<8){                  /* far away: the old strip */
-    var mw=Math.max(5,w0), mh=Math.max(5,w0*(c.vt==='limo'?0.60:1.20));
+    var mw=Math.max(5,w0), mh=Math.max(5,w0*(c.vt==='limo'?0.60:1.20)*lvKY);
     ctx.globalAlpha=a; ctx.fillStyle=c.vt==='limo' ? (c.lmk==='B'?P.pk:'#f2eef8') : P.pk;
     ctx.fillRect(x0-mw/2,lvP.y-mh,mw,mh);
     ctx.fillStyle=c.vt==='limo'&&c.lmk==='B' ? P.win : '#ff5555'; ctx.fillRect(x0-mw/2,lvP.y-mh*0.4,mw,Math.max(1,mh*0.15));
@@ -10412,10 +10443,10 @@ function lvLimoPre(c,zb,L,P,pi,a){      /* build 139: the tops under the sides *
   var B=(c.lmk==='B'), CW=CAR_W, xa=c.x-CW*0.5, xb=c.x+CW*0.5;
   if (B) lvPool(zb+L+260, c.x, P.head, pi, a*0.85, 0.80, 0.20);     /* headlights on the road ahead of it */
   ctx.globalAlpha=a;
-  if (lvTop(zb,L,xa,xb,0.80,1.0,0.40,3)){ ctx.fillStyle=B?P.bTop:'#ebe7f4'; ctx.fill(); }   /* the hood */
+  if (lvTop(zb,L,xa,xb,B163?0:0.80,1.0,0.40,B163?10:3)){ ctx.fillStyle=B?P.bTop:'#ebe7f4'; ctx.fill(); }   /* the hood (163: the whole deck) */
   if (B){
     if (lvTop(zb,L,xa,xb,0.962,1.0,0.401,1)){ ctx.fillStyle=P.head; ctx.fill(); }      /* its lit front edge */
-    if (lvTop(zb,L,c.x-CW*0.045,c.x+CW*0.045,0.80,0.962,0.401,2)){ ctx.fillStyle=P.pk; ctx.fill(); }   /* the hood stripe */
+    if (lvTop(zb,L,c.x-CW*0.045,c.x+CW*0.045,B163?TV163.c[3]:0.80,0.962,0.401,2)){ ctx.fillStyle=P.pk; ctx.fill(); }   /* the hood stripe */
   }
 }
 function lvLimoSideS(c,zb,L,sgn,P){     /* one side (sgn -1 left, 1 right), inside lvW0..lvW1 */
@@ -10423,10 +10454,13 @@ function lvLimoSideS(c,zb,L,sgn,P){     /* one side (sgn -1 left, 1 right), insi
   var side=B?P.bSide:'#cdc8db', top=B?P.bTop:'#ebe7f4', glass=B?P.win:'#141019';
   {
     if (lvPath(zb,L,xo,0,1,0.09,0.40,10)){ ctx.fillStyle=side; ctx.fill(); }
+    if (!B163){                         /* build 163: the cabin is tv163Limo()'s */
     if (lvTop(zb,L,xo,xi,0,1,0.40,10)){ ctx.fillStyle=top; ctx.fill(); }              /* the shoulder beside the cabin */
     if (B && lvPath(zb,L,xi,0.06,0.80,0.37,0.615,10)){ ctx.fillStyle=P.winH; ctx.fill(); }   /* the light spilling out */
+    if (B162 && lvPath(zb,L,xi,0,0.065,0.40,0.585,1)){ ctx.fillStyle=B?P.pil:'#e6e2ee'; ctx.fill(); }   /* build 162: no gap behind the back window */
     if (lvPath(zb,L,xi,0.06,0.80,0.40,0.585,10)){ ctx.fillStyle=glass; ctx.fill(); }
     if (lvNear){ ctx.beginPath(); for (i=0;i<=6;i++){ f=0.06+0.74*i/6; lvPath(zb,L,xi,f-0.010,f+0.010,0.40,0.585,1,1); } ctx.fillStyle=B?P.pil:'#e6e2ee'; ctx.fill(); }
+    }
     if (B){
       lvGlowPath(zb,L,xo,0,1,0.375,0.395,10,P.pk,P.pkH);
       lvGlowPath(zb,L,xo,0.02,0.98,0.095,0.115,10,P.pk,P.pkH);
@@ -10438,15 +10472,16 @@ function lvLimoSideS(c,zb,L,sgn,P){     /* one side (sgn -1 left, 1 right), insi
     if (lvNear){ lvWheel(zb,L,xo,0.08,0.11,B?P.pk:'#d8d8e4'); lvWheel(zb,L,xo,0.88,0.11,B?P.pk:'#d8d8e4'); }
   }
 }
-function lvLimoPost(c,zb,L,P){          /* build 139: the roof over the sides */
-  var B=(c.lmk==='B'), CW=CAR_W, i, f;
-  if (lvTop(zb,L,c.x-CW*0.29,c.x+CW*0.29,0.06,0.80,0.585,10)){ ctx.fillStyle=B?P.bRoof:'#f1eef8'; ctx.fill(); }
+function lvLimoPost(c,zb,L,P){
+  if (B163){ tv163Limo(c,zb,L,P); return; }          /* build 139: the roof over the sides */
+  var B=(c.lmk==='B'), CW=CAR_W, i, f, f0=B162?0:0.06;
+  if (lvTop(zb,L,c.x-CW*0.29,c.x+CW*0.29,f0,0.80,0.585,10)){ ctx.fillStyle=B?P.bRoof:'#f1eef8'; ctx.fill(); }
   if (B){                                 /* the roof seen from behind: lit sunroof panes between pink rails */
     ctx.beginPath(); for (i=0;i<5;i++){ f=0.10+i*0.137; lvTop(zb,L,c.x-CW*0.19,c.x+CW*0.19,f,f+0.085,0.586,2,1); } ctx.fillStyle=P.win; ctx.fill();
-    ctx.beginPath(); lvTop(zb,L,c.x-CW*0.29,c.x-CW*0.23,0.06,0.80,0.587,10,1); lvTop(zb,L,c.x+CW*0.23,c.x+CW*0.29,0.06,0.80,0.587,10,1); ctx.fillStyle=P.pk; ctx.fill();
+    ctx.beginPath(); lvTop(zb,L,c.x-CW*0.29,c.x-CW*0.23,f0,0.80,0.587,10,1); lvTop(zb,L,c.x+CW*0.23,c.x+CW*0.29,f0,0.80,0.587,10,1); ctx.fillStyle=P.pk; ctx.fill();
   }
 }
-function lvLimoBackPaint(){              /* in car widths, origin = the back's base; tail lights at rest */
+function lvLimoBackPaint(){ if (B163){ tv3B=1; lvLimoBackPaint163(); tv3B=0; return; }              /* in car widths, origin = the back's base; tail lights at rest */
   var P=lvPP, B=(lvPC.lmk==='B');
   if (B){
     tvSedan(P.pk,LV_ST0);
@@ -10465,12 +10500,24 @@ function lvLimoBackPaint(){              /* in car widths, origin = the back's b
     ctx.fillStyle='#8a849c'; ctx.fillRect(-0.48,-0.11,0.96,tvLw(0.02));
   }
 }
+function lvLimoBackPaint163(){           /* build 163: the back without its cabin (that is 3D now) */
+  var P=lvPP, B=(lvPC.lmk==='B');
+  if (B){
+    tvSedan(P.pk,LV_ST0);
+    tvGlowRect(-0.44,-0.075,0.88,0.022,P.pk,0.8);
+    if (tvDet){ ctx.fillStyle='#120c1e'; ctx.fillRect(-0.15,-0.266,0.30,0.0975); tvText('VIP',0,-0.2155,0.05*TV163.vip,P.vip); }
+  } else {
+    tvSedan('#f2eef8',LV_ST0,'#ece8f4');
+    ctx.fillStyle='#fbfbff'; ctx.fillRect(-0.48,-0.14,0.96,tvLw(0.025));
+    ctx.fillStyle='#8a849c'; ctx.fillRect(-0.48,-0.11,0.96,tvLw(0.02));
+  }
+}
 function lvLimoBack(c,x,py,w,st,P,pi){
-  ctx.save(); ctx.translate(x,py); ctx.scale(w,w); tvW=w; tvDet=w>=22;
+  ctx.save(); ctx.translate(x,py); ctx.scale(w,w*lvKY); tvW=w; tvDet=w>=22;
   tv7Step(w); lvPP=P; lvPC=c;
-  var s=tv7Get(c.lmk==='B'?lvSp[pi].lB:lvSp[pi].lA, -0.56,-0.70,0.56,0.05, Math.min(16,tv7Us*0.8), lvLimoBackPaint);
+  var sp3=B163?TV163_SP[pi]:lvSp[pi], s=tv7Get(c.lmk==='B'?sp3.lB:sp3.lA, -0.56,B163?-0.46:-0.70,0.56,0.05, Math.min(16,tv7Us*0.8), lvLimoBackPaint);
   if (s) sprBlit(s,0,0,1); else lvLimoBackPaint();
-  if (st.brk){ tvTails(0.24,-0.34,0.21,0.075,st); tvThird(-0.585,st); }   /* braking: live, over the sprite */
+  if (st.brk){ tvTails(0.24,-0.34,0.21,0.075,st); if (!B163) tvThird(-0.585,st); }   /* braking: live, over the sprite */
   ctx.restore();
 }
 
@@ -10532,28 +10579,29 @@ function lvCarPostPaint(){               /* over the loads: glass, frame, the pi
   ctx.lineWidth=tvLw(0.05); ctx.strokeStyle=P.dark; ctx.strokeRect(-0.475,-1.195,0.95,0.92);
   ctx.fillStyle=P.dark; ctx.fillRect(-0.012,-1.17,0.024,0.87);
   ctx.shadowColor=P.pk; ctx.shadowBlur=blur(Math.min(14,tvW*0.3)); ctx.fillStyle=P.pk; ctx.fillRect(-0.5,-1.225,1,0.02); ctx.shadowBlur=0;
-  ctx.shadowColor=P.cy; ctx.shadowBlur=blur(Math.min(14,tvW*0.3));
-  rr(-0.24,-1.36,0.48,0.10,0.03); ctx.fillStyle=P.cy; ctx.fill(); ctx.shadowBlur=0;
-  if (tvDet) tvText('SHOWROOM',0,-1.31,0.055,'#0c0816');
+  if (!B164){ ctx.shadowColor=P.cy; ctx.shadowBlur=blur(Math.min(14,tvW*0.3));
+  rr(-0.24,-1.36,0.48,0.10,0.03); ctx.fillStyle=P.cy; ctx.fill(); ctx.shadowBlur=0; }        /* build 164: sr164Draw()'s marquee instead */
+  if (tvDet && !B164) tvText('SHOWROOM',0,-1.31,0.055*(B163?TV163.show:1),'#0c0816');
   tvTails(0.42,-0.42,0.07,0.11,LV_ST0);
 }
-function lvLoad(c,i,x,py,w,dy){ ctx.save(); ctx.translate(x,py+dy*w); tvDrawRival(c.ld[i],w*0.62,LV_ST0); ctx.restore(); }
+function lvLoad(c,i,x,py,w,dy){ ctx.save(); ctx.translate(x,py+dy*w*lvKY); tvDrawRival(c.ld[i],w*0.62,LV_ST0); ctx.restore(); }
 function lvCarrierBack(c,x,py,w,st,P,pi){
   var S=lvSp[pi], s, bp;
-  ctx.save(); ctx.translate(x,py); ctx.scale(w,w); tvW=w; tvDet=w>=22;
+  ctx.save(); ctx.translate(x,py); ctx.scale(w,w*lvKY); tvW=w; tvDet=w>=22;
   tv7Step(w); lvPP=P; lvPC=c;
   s=tv7Get(S.cPre, -0.53,-1.23,0.53,0.01, 0, lvCarPrePaint);
   if (s) sprBlit(s,0,0,1); else lvCarPrePaint();
   ctx.restore();
   lvLoad(c,0,x,py,w,-0.31);
-  ctx.save(); ctx.translate(x,py); ctx.scale(w,w);
+  ctx.save(); ctx.translate(x,py); ctx.scale(w,w*lvKY);
   ctx.fillStyle='#3a3f52'; ctx.fillRect(-0.48,-0.75,0.96,0.045);            /* the upper deck */
   ctx.restore();
   lvLoad(c,1,x,py,w,-0.75);
-  ctx.save(); ctx.translate(x,py); ctx.scale(w,w); tvW=w; tvDet=w>=22;
+  ctx.save(); ctx.translate(x,py); ctx.scale(w,w*lvKY); tvW=w; tvDet=w>=22;
   tv7Step(w); bp=Math.min(14,tv7Us*0.3);
   s=tv7Get(S.cPost, -0.53,-1.37,0.53,-0.25, bp, lvCarPostPaint);
   if (s) sprBlit(s,0,0,1); else lvCarPostPaint();
+  if (B164) sr164Draw(pi);
   if (st.brk) tvTails(0.42,-0.42,0.07,0.11,st);                              /* braking: live, over the sprite */
   ctx.restore();
 }
@@ -10665,7 +10713,7 @@ function iceDraw140(c){
   tvNow=performance.now();
   projTo(lvP,zs); var w0=CAR_W*lvP.ppu, x0=W/2+lvP.ppu*(bend(zs)+c.x-playerX);
   if (zb>180 && w0<8){                    /* far away: a strip, its topper and tail lights */
-    var mw=Math.max(5,w0), mh=Math.max(5,w0*1.05);
+    var mw=Math.max(5,w0), mh=Math.max(5,w0*1.05*lvKY);
     ctx.globalAlpha=a;
     ctx.fillStyle=K.body; ctx.fillRect(x0-mw/2,lvP.y-mh,mw,mh);
     ctx.fillStyle=K.neon?K.b1:K.scP; ctx.fillRect(x0-mw*0.25,lvP.y-mh-mw*0.5,mw*0.5,mw*0.5);
@@ -10765,7 +10813,7 @@ function icePost(c,zb,L,K){              /* the roof over the sides, then the to
   if (lvTop(zb,L,c.x-CW*0.12,c.x+CW*0.12,0.06,0.16,T+0.04,1)){ ctx.fillStyle=K.neon?K.navy:K.trim; ctx.fill(); }   /* a roof vent */
   var zt=zb+ICE_SPK*L;
   if (zt>LV_NEAR+40 && zt<MAXZ){
-    projTo(lvP,zt); var w=CAR_W*lvP.ppu, x=W/2+lvP.ppu*(bend(zt)+c.x-playerX), y=lvP.y-T*CAR_W*lvP.ppu;
+    projTo(lvP,zt); var w=CAR_W*lvP.ppu, x=W/2+lvP.ppu*(bend(zt)+c.x-playerX), y=lvP.y-T*lvKY*CAR_W*lvP.ppu;
     ctx.globalAlpha=1-fogAt(zt);
     ctx.save(); ctx.translate(x,y); ctx.scale(w,w); tvW=w; tvDet=w>=22;
     var on=!K.neon || (Math.floor(tvNow/400)%2)===0, s;
@@ -10814,7 +10862,7 @@ var ICE_TIER=[0.21,-0.40,0.075, 0.165,-0.49,0.07, 0.11,-0.575,0.06];   /* the sw
 /* the back face, in car widths, origin = the base centre; tail lights at rest (braking drawn live over it) */
 function iceBack(c,K,x,py,w,st){
   var on=!K.neon || (Math.floor(tvNow/400)%2)===0, s, key;
-  ctx.save(); ctx.translate(x,py); ctx.scale(w,w); tvW=w; tvDet=w>=22;
+  ctx.save(); ctx.translate(x,py); ctx.scale(w,w*lvKY); tvW=w; tvDet=w>=22;
   tv7Step(w); iceCurK=K; iceCurOn=on; iceCurT=ICE_TXT?iceText():'';
   key='b'+K.dec+(on?1:0)+iceCurT;                                   /* the language is part of the key */
   s=tv7Get(iceArr(lvPi(),key), -0.56,-K.top-0.06,0.56,0.05, K.neon?Math.min(16,tv7Us*0.6):Math.min(16,tv7Us*0.30), iceBackPaint);
@@ -11086,8 +11134,8 @@ function wrkHit141(c){
   } else if (vt==='carrier'){
     var P2=LV_PAL[pi];
     for (i=0;i<wkN(10);i++){ p=wkA(c,'shard',0.22+wkR()*0.18,'rgba(170,220,255,.50)','rgba(255,255,255,.85)'); p.h=0.6+wkR()*0.6; p.vh=2.5+wkR()*4; p.vx=(wkR()-0.5)*1.6; }
-    p=wkA(c,'plate',0.55,P2.cy,'#0c0816'); p.txt='SHOWROOM'; p.vh=7.5; p.gm=0.9; p.vr=(wkR()-0.5)*8; p.z=c.z+30; p.sa=wkArr('plS'+pi);
-    if (c.ld && c.ld.length>1){ p=wkA(c,'car',0.78,'',''); p.rv=c.ld[1]; p.h=0.9; p.vh=5.2; p.vx=(wkR()<0.5?-1:1)*(0.5+wkR()*0.3);
+    p=wkA(c,B164?'marq':'plate',B164?SR164_G.w:0.55,P2.cy,'#0c0816'); p.txt='SHOWROOM'; p.vh=7.5; p.gm=0.9; p.vr=(wkR()-0.5)*8; p.z=c.z+30; p.sa=wkArr((B164?'mqS':'plS')+pi);
+    if (c.ld && c.ld.length>1 && !c.rv157){ p=wkA(c,'car',0.78,'',''); p.rv=c.ld[1];   /* build 157: not when it races off */ p.h=0.9; p.vh=5.2; p.vx=(wkR()<0.5?-1:1)*(0.5+wkR()*0.3);
       p.vr=(wkR()-0.5)*6; p.gm=1; p.bo=0.30; p.z=c.z+80; }
     doors(2,0.45,P2.dark,P2.pk,0.4);
     wheels(3,0.26);
@@ -11134,7 +11182,7 @@ function wrkList141(a,nd){
 }
 
 /* the sprite pieces, painted in units of the piece's size (origin = its centre; tvW = its size in px) */
-var WK_BOX={sign:[-0.5,-0.15,0.5,0.15], bar:[-0.5,-0.07,0.5,0.07], plate:[-0.5,-0.12,0.5,0.12], pod:[-0.5,-0.22,0.62,0.22],
+var WK_BOX={sign:[-0.5,-0.15,0.5,0.15], bar:[-0.5,-0.07,0.5,0.07], plate:[-0.5,-0.12,0.5,0.12], marq:[-0.5,-0.32,0.5,0.18], pod:[-0.5,-0.22,0.62,0.22],
   tree:[-0.32,-0.56,0.32,0.38], topper:[-0.85,-1.25,0.85,0.45], swirl:[-0.33,-1.0,0.33,0.02]};
 function wkGlow(c,px){ if (wkGl){ ctx.shadowColor=c; ctx.shadowBlur=blur(Math.min(12,tvW*px)); } }
 function wkText(t,k,col){                    /* text at a px size (fonts in a unit-scaled frame render badly) */
@@ -11155,6 +11203,7 @@ function wkPaint(){
     case 'plate':
       wkGlow(p.col,0.3); rr(-0.5,-0.12,1,0.24,0.05); ctx.fillStyle=p.col; ctx.fill(); ctx.shadowBlur=0;
       if (tvW>16) wkText(p.txt,p.txt.length>4?0.12:0.17,p.col2); break;
+    case 'marq': sr164Part(); break;          /* build 164 */
     case 'pod':
       rr(-0.5,-0.22,1,0.44,0.2); ctx.fillStyle=p.col; ctx.fill();
       wkGlow(p.col2,0.8); ctx.fillStyle=p.col2; ctx.beginPath(); ctx.arc(0.42,0,0.18,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0; break;
@@ -11251,7 +11300,7 @@ function drawWrk141(p){
         for (i=0;i<6;i++){ ctx.fillStyle=i%2?p.col2:p.col; ctx.fillRect(-S/2+i*S/6,-S*0.18,S/6+0.5,S*0.36); } break;
       case 'car':
         ctx.rotate(p.r); ctx.translate(0,S*0.30); tvDrawRival(p.rv,S,LV_ST0); break;
-      case 'sign': case 'plate':
+      case 'sign': case 'plate': case 'marq':
         ctx.rotate(p.r); ctx.scale(1,0.35+0.65*Math.abs(Math.cos(p.fl))); ctx.scale(S,S); wkSprite(p,S); break;
       case 'swirl':
         ctx.rotate(p.r); ctx.translate(0,S*0.40); ctx.scale(S,S); wkSprite(p,S); break;
@@ -11605,7 +11654,10 @@ function stkWhat(c){
   if (STK145){ var L5=stkWhat145(c); if (L5) return L5; }   /* build 145 */
   if (TV_REG.indexOf(vt)>=0 || vt==='racer') return stkRnd()<STK_ALIEN ? [stkAlien()] : [];
   if (vt==='limo') return stkLimoSet();
-  if (vt==='carrier') return (c.ld && c.ld.length) ? [{k:'car', o:{lk:c.ld[(stkRnd()*c.ld.length)|0].lk}}] : [];   /* one of the cars it carried */
+  if (vt==='carrier'){ if (!(c.ld && c.ld.length)) return [];
+    if (B157){ var n7=c.ld.length, i7=(stkRnd()*(c.rv157 ? n7-1 : n7))|0; if (c.rv157 && i7>=1) i7++;   /* build 157: never the rival's own car */
+      return [{k:'car', o:{lk:c.ld[i7].lk, stick:!c.rv157}}]; }                                     /* no rival: the car sticks */
+    return [{k:'car', o:{lk:c.ld[(stkRnd()*c.ld.length)|0].lk}}]; }   /* one of the cars it carried */
   if (vt==='ice') return [{k:'scoops', o:{n:stkRnd()<0.5?1:2, fl:[stkAny(STK_FL),stkAny(STK_FL)]}}, {k:'emblem', o:{K:iceK(c), key:lvPi()+(c.ick||'A')}}];
   return [];
 }
@@ -12253,7 +12305,7 @@ function drawCsh152(b){
     ctx.drawImage(cs, -w*40/64, -w*42/64, w*80/64, w*80/64); ctx.restore(); ctx.globalAlpha = 1;
     return;
   }
-  var bw = Math.max(2, HEART_W*cshP.ppu)*CSH_K, col = CSH_COL[b.tier], hgt = b.h*u;
+  var bw = Math.max(2, HEART_W*cshP.ppu)*(B161 ? TV161.billK : CSH_K), col = CSH_COL[b.tier], hgt = (B161 ? b.h + bill161Hop(b) : b.h)*u;   /* build 161 */
   if (x < -bw*2 || x > W + bw*2) return;
   if (bw < 4){ ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(x - bw/2, cshP.y - bw*0.8 - hgt, bw, Math.max(1, bw*0.5)); ctx.globalAlpha = 1; return; }
   var fl, bob;
@@ -12393,9 +12445,9 @@ function b153(){ return B153 && !learn; }
 
 /* ---- bolts ---- */
 function shot153(sh){                                  /* fire(): a regular bolt gets its end point */
-  if (!b153() || !SHOT_REACH153 || (sh.od && !SHOT_REACH153_OD)) return;
+  if (!b153() || !SHOT_REACH153 || (sh.od && !SHOT_REACH153_OD && !B157)) return;   /* build 157: overdrive rounds too */
   var v = Math.max(speed, maxSpeedFor(lap)*0.6);
-  sh.z0 = sh.z; sh.zEnd = position + Z_CAR + v*csh153Ahead(v);
+  sh.z0 = sh.z; sh.zEnd = position + Z_CAR + v*csh153Ahead(v)*(B157 ? SHOT_K157 : 1);   /* build 157: x2 */
 }
 function shFade153(sh){                                /* 1, then down to 0 over the last SHOT_FADE153 of its reach */
   if (!sh.zEnd) return 1;
@@ -13071,6 +13123,1361 @@ function wal156Chip(F, y, h, mx, sF){         /* phone sideways / upright: a chi
   wal156Amt(x + w - pd, y + h/2 + afs*0.36, afs, true);
 }
 /* ---- end build 156 block ---- */
+/* ---------------------------------------------------------------
+   BUILD 157 - Carlos's 156 playtest (12-20) + THE CARRIER RIVAL (claude/vapor-lane-carrier-rival-plan.md)
+   1. THE BOLT reaches twice as far: it fades where you will be in 4.0 s (was 2.0 s, the briefcase's distance;
+      stretched in bends the same way). A bolt now lasts ~2.4 s instead of ~1.2 s.
+   2. OVERDRIVE ROUNDS get the same reach (they used to fly to the end of the visible road: ~4.6 s on a phone,
+      ~6.1 s on a Mac). His refill ladder: an overdrive round's kill fills the bar 5 % until this overdrive is
+      topped back up once, then 4 %, then 3 % from the second top-up on (any top-up counts: kills, drifts,
+      near misses, a bolt pickup). Drifts and near misses keep their own fill, so they are the way to keep a
+      long overdrive going. A fresh overdrive (four bolts) starts at 5 % again.
+   3. THE NEAR-MISS POP by the car (x2 / x3 / x4): 30 % bigger, with a thin white outline.
+   4. HOW IT WORKS on a phone: no up / down buttons (tap the topics); BACK sits where the bolt button sits in a
+      race (same box: bigger than before). Every topic glows softly until it has been opened once on this device
+      (phone and Mac; remembered in its own key, not in the save or the backup).
+   5. THE CARRIER RIVAL (his plan + his 12-21 answers): 40 % of wrecked car carriers (with no rival on the road)
+      let the carried car race off as a rival in its own paint and hat; the other 60 % slap the carried car on
+      the lens as a sticker that stays (it used to bounce off). The rival: your top speed for 5 s, then +10 %;
+      weaves around slower cars (1 s look, 0.4 s moves), drifts the sharp bends at 85 %, squeezes past along the
+      lane line with sparks after 0.75 s boxed in or when you draw level, a yellow switcher cutting into it = a
+      bump (it keeps 70 % of its speed); it never cuts in front of you and only passes you on a free lane;
+      running into it = the rear-tap price (half speed, no heart, no time). It fades out at the briefcase line.
+      TWO HITS to wreck it (a bolt or an overdrive round = one hit; the dino eats it whole); a RIVAL! call-out
+      when it lands, a pink arrow + two health pips over it, RIVAL WRECKED! and one power-up (bolt / heart / dino,
+      even odds) thrown forward to where you will be in ~2 s. No bills. One at a time; TIMED RUN + ROAD TRIP;
+      never in the tutorial. It is its own object (never in cars[]) with its own random stream: the road and
+      the traffic stay 156's.
+   Off switch: B157 = false = build 156 (behaviour and pixels).
+--------------------------------------------------------------- */
+var B157 = true;
+function b157(){ return B157 && !learn; }
+var SHOT_K157 = 2.0;                         /* the bolt's reach = x this of the briefcase's distance (156: 1)     */
+var KILL_OD157 = [0.05, 0.04, 0.03];         /* overdrive kill fill before the 1st top-up, after it, after the 2nd */
+var odTop157 = 0;                            /* top-ups in this overdrive                                          */
+var NM_POP157 = {k:1.3, line:0.10, col:'rgba(255,255,255,.80)'};   /* the pop's size x this; the outline's width (x the size) */
+var I157_KEY = 'vaporlane.i157';
+var RV157 = { odds:0.40, hp:2, A:5, B:1.10, drift:0.85, sharp:0.60, look:1.0, lc:0.40, lcBack:1.0, behind:600,
+  sprintK:1.20, sprintT:2.0, sprintMax:5.0, sqOff:0.22, sqIn:0.22, level:700, sq:0.75, bump:0.70, youTc:0.8,
+  acc:3500, launch:6000, dec:9000, hop:0.55, hopH:0.85, fade:0.4, lost:3000, tmax:90, safeAhead:1200, safeBehind:900,
+  land:1500, drop:{T:1.3, past:1500, peak:0.9}, tilt:8*Math.PI/180 };
+var RV_SEED157 = null;                       /* tests pin the rival's stream */
+var S157 = { en:{RV:'RIVAL!', RVW:'RIVAL WRECKED!', RVC:'RIVAL CONTACT \u2014 NO PENALTY'},
+             es:{RV:'RIVAL!', RVW:'RIVAL DESTRUIDO!', RVC:'CHOQUE CON RIVAL \u2014 SIN CASTIGO'} };
+function s157(k){ var t = S157[lang] || S157.en; return t[k] !== undefined ? t[k] : S157.en[k]; }
+
+/* ---- 3. the near-miss pop ---- */
+function nm157Pop(s, x, y, fs, col){
+  fs = fs*NM_POP157.k;
+  ctx.font = '700 ' + fs.toFixed(1) + 'px "Arial Black","VL Display","Segoe UI",Impact,system-ui,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, fs*NM_POP157.line); ctx.strokeStyle = NM_POP157.col;
+  ctx.strokeText(s, x, y);
+  glowText(s, x, y, fs, col, 'center', 12);
+}
+
+/* ---- 4. HOW IT WORKS: the topics' glow + the phone's BACK ---- */
+var i157Seen = -1;
+function i157Load(){ if (i157Seen >= 0) return; i157Seen = 0; try{ var v = parseInt(localStorage.getItem(I157_KEY), 10); if (isFinite(v) && v > 0) i157Seen = v; }catch(e){} }
+function i157See(n){
+  if (!B157) return; i157Load();
+  if (i157Seen & (1 << n)) return;
+  i157Seen |= (1 << n); try{ localStorage.setItem(I157_KEY, String(i157Seen)); }catch(e){}
+}
+function i157Glow(i, x, y, w, h, c){
+  if (!B157) return; i157Load();
+  if (i157Seen & (1 << i)) return;
+  var q = 0.5 + 0.5*Math.sin(performance.now()/520 + i*0.9);
+  ctx.save();
+  ctx.shadowColor = c; ctx.shadowBlur = hb(9 + 9*q); ctx.globalAlpha = 0.30 + 0.30*q;
+  ctx.lineWidth = 2; ctx.strokeStyle = c; i148rr(x, y, w, h, 10); ctx.stroke();
+  ctx.restore();
+}
+var ib157 = null;
+function ib157Make(){
+  if (ib157) return ib157;
+  ib157 = document.createElement('button'); ib157.id = 'ib157'; ib157.className = 'tbtn';
+  ib157.style.display = 'none';
+  document.body.appendChild(ib157);
+  bindTap(ib157, function(){ if (state === 'info') PAD_ACTS.back(); });
+  window.addEventListener('resize', function(){ if (ib157 && ib157.style.display !== 'none') setTimeout(ib157Place, 60); });
+  return ib157;
+}
+function ib157Place(){                        /* the bolt button's box during a race */
+  if (!ib157) return;
+  var pd = padDrive, d0 = pd.style.display, v0 = pd.style.visibility, r = null;
+  pd.style.visibility = 'hidden'; pd.style.display = 'flex';
+  try{ r = el('bFire').getBoundingClientRect(); }catch(e){}
+  pd.style.display = d0; pd.style.visibility = v0;
+  if (!r || r.width < 10){ ib157.style.display = 'none'; return; }
+  var s = ib157.style;
+  s.left = Math.round(r.left) + 'px'; s.top = Math.round(r.top) + 'px';
+  s.width = Math.round(r.width) + 'px'; s.height = Math.round(r.height) + 'px';
+  s.fontSize = Math.round(Math.max(13, Math.min(17, r.height*0.34))) + 'px';
+}
+function ib157Sync(){                         /* syncPad(), on every screen change */
+  var on = B157 && TOUCH && INFO148 && state === 'info';
+  if (!on){ if (ib157) ib157.style.display = 'none'; return; }
+  ib157Make(); ib157.textContent = T('MOB_BACK'); ib157.style.display = 'flex'; ib157Place();
+}
+
+/* ---- 5. the carrier rival ---- */
+var rv157 = null, rvS157 = 1, rvDS157 = 7;
+var rv157Stat = {rel:0, skip:0, wreck:0, fade:0, behind:0, hits:0, bumps:0, hitCar:0, hitYou:0, sq:0, sqHit:0, lcs:0, drops:0, dino:0};
+var PJ_RV157 = {ppu:0.5, y:0.5}, rv157Dbg = null;   /* tests: a list = every unexpected contact */
+function rvR(){ rvS157 = (rvS157*16807) % 2147483647; return (rvS157 - 1)/2147483646; }
+function rvDR(){ rvDS157 = (rvDS157*16807) % 2147483647; return (rvDS157 - 1)/2147483646; }   /* drawing only */
+function rv157Reset(){
+  rv157 = null; odTop157 = 0;
+  rvS157 = RV_SEED157 !== null ? RV_SEED157 : ((Date.now() % 2147483645) + 1);
+  for (var k in rv157Stat) rv157Stat[k] = 0;
+}
+function rv157LaneOf(x){ var b = 0, d = 9, i; for (i = 0; i < 4; i++){ var e = Math.abs(LANES[i] - x); if (e < d){ d = e; b = i; } } return b; }
+function rv157InLane(c, k){ return Math.abs(c.x - LANES[k]) < 0.30 || (c.weaver && c.phase !== 'wait' && c.toLane === k); }
+function rv157Ahead(k, z){                   /* nearest car in lane k from z on: [gap to contact, car] */
+  var best = 1e9, bc = null, i, c, d;
+  for (i = 0; i < cars.length; i++){ c = cars[i]; if (!rv157InLane(c, k)) continue;
+    d = c.z - z; if (d < -HIT_BACK - (c.lx||0)) continue; d -= HIT_FRONT; if (d < best){ best = d; bc = c; } }
+  return [best, bc];
+}
+function rv157Room(k, z, need, skip, v, T){  /* lane k clear from z - behind to z + need (+ what it closes in T s at v), cars and you */
+  var i, c, d;
+  for (i = 0; i < cars.length; i++){ c = cars[i]; if (c === skip || !rv157InLane(c, k)) continue;
+    d = c.z - z; if (d > -RV157.behind - (c.lx||0) && d < need + (T ? Math.max(0, v - c.speed)*T : 0)) return false; }
+  var pz = position + Z_CAR;
+  if (rv157LaneOf(playerX) === k && pz - z > -RV157.safeAhead && pz - z < RV157.safeBehind + Math.max(0, need - 1200)) return false;
+  return true;
+}
+/* a carrier is being wrecked (bolt / overdrive round / dino): does its car race off? (before wrkKill141 + stkKill144) */
+function rv157Pick(c){
+  if (!b157() || !c || c.vt !== 'carrier' || !c.ld || c.ld.length < 2 || state !== 'playing') return false;
+  if (rv157){ rv157Stat.skip++; return false; }
+  if (rvR() >= RV157.odds) return false;
+  var zL = c.z + (c.lx||0)*0.5, k0 = rv157LaneOf(c.x), pz = position + Z_CAR, L = [k0], i, k = -1;
+  for (i = 1; i < 4; i++){ if (k0 - i >= 0) L.push(k0 - i); if (k0 + i < 4) L.push(k0 + i); }
+  for (i = 0; i < L.length; i++){
+    var kk = L[i], ok = true, j, cc, d;
+    for (j = 0; j < cars.length; j++){ cc = cars[j]; if (cc === c || !rv157InLane(cc, kk)) continue;
+      d = cc.z - zL; if (d > -RV157.land - (cc.lx||0) && d < RV157.land + Math.max(0, c.speed - cc.speed)*(RV157.hop + 0.8)){ ok = false; break; } }
+    if (ok && rv157LaneOf(playerX) === kk && zL - pz > -RV157.safeBehind && zL - pz < RV157.safeAhead + 600 + (B158 ? Math.max(0, speed - c.speed)*(RV157.hop + RV158.landT) : 0)) ok = false;   /* build 158 */
+    if (ok){ k = kk; break; }
+  }
+  var p9 = null; if (b159()){ p9 = rv159Pick(c, zL); k = p9 ? p9[0] : -1; }   /* build 159: where the blast throws it */
+  if (k < 0) return false;
+  c.rv157 = true;
+  rv157 = { vt:'rival', lk:c.ld[1].lk, rs:null, isRv157:true, z:zL, x:c.x, fromX:c.x, lane:k, to:k, lcT:0, lcAt:-9, prev:-1,
+    v:c.speed, speed:c.speed, t:0, t0:0, hop:0, ph:'hop', hp:rvHp160(), hpM:rvHp160(), spT:0, sqT:0, sqSide:0, sqX:0, boxRun:0, fade:0,
+    passed:false, lastHit:null, wob:0, dr:false, ds:0, brk:false, zone:zoneI, spin:rvR() < 0.5 ? -1 : 1, fx:[], smT:0, spkT:0, snT:0, mk:null };
+  if (p9) rv157.vh = p9[1];
+  rv157Stat.rel++;
+  return true;
+}
+function rv157Beside(r){                     /* a car still alongside it, close enough to rub */
+  for (var i = 0; i < cars.length; i++){ var c = cars[i], d = c.z - r.z;
+    if (d < HIT_FRONT + 150 + Math.max(0, r.v - c.speed)*0.3 && d > -HIT_BACK - 150 - (c.lx||0) && Math.abs(c.x - r.x) < CAR_W + 0.04) return true; }
+  return false;
+}
+function rv157Behind(k, z){                  /* the nearest car closing on it from behind in lane k: [gap, car] */
+  var best = 1e9, bc = null, i, c, d;
+  for (i = 0; i < cars.length; i++){ c = cars[i]; if (!rv157InLane(c, k)) continue;
+    d = z - c.z - HIT_FRONT; if (c.z > z || d > 1600) continue; if (d < best){ best = d; bc = c; } }
+  return [best, bc];
+}
+function rv157Pan(x){ return clamp((x - playerX)*1.2, -1, 1); }
+function rv157Fx(r, kind, n, side){          /* sparks / smoke, around the rival (offsets in road units / car widths) */
+  for (var i = 0; i < n && r.fx.length < 28; i++){
+    if (kind === 's') r.fx.push({k:'s', xo:side*CAR_W*0.5 + (rvDR() - 0.5)*0.04, h:0.15 + rvDR()*0.35, vx:side*(0.3 + rvDR()*0.8),
+      vh:1.2 + rvDR()*2.4, zo:(rvDR() - 0.5)*160, t:0, life:0.22 + rvDR()*0.2});
+    else r.fx.push({k:'m', xo:(rvDR() - 0.5)*CAR_W*0.9, h:0.05, vx:(rvDR() - 0.5)*0.2, vh:0.3 + rvDR()*0.4, zo:-60 - rvDR()*80, t:0, life:0.45 + rvDR()*0.25});
+  }
+}
+function rv157FxStep(r, dt){
+  for (var i = r.fx.length - 1; i >= 0; i--){ var f = r.fx[i]; f.t += dt;
+    if (f.t >= f.life){ r.fx.splice(i, 1); continue; }
+    f.xo += f.vx*dt*0.25; f.h += f.vh*dt; if (f.k === 's' || f.k === 'e') f.vh -= 9*dt; else if (f.k !== 'd') f.zo -= 900*dt; if (f.vz) f.zo -= f.vz*dt; }
+}
+function rv157Hurt(r){                        /* a hit that leaves it running */
+  r.wob = 1; rv157Fx(r, 's', 10, r.x > playerX ? -1 : 1);
+  shake = Math.max(shake, 3);
+  blip(180, 0.14, 'sawtooth', 0.14, rv157Pan(r.x)); blip(900, 0.08, 'square', 0.05, rv157Pan(r.x));
+}
+function rv157Wreck(sh, how){
+  var r = rv157; if (!r) return;
+  r.speed = r.v;
+  blasts.push({z:r.z, x:r.x, t:0, isBlast:true});
+  if (how === 'dino'){ addScore(killScore()); prKill(); bite150(); dinoKill151(r); rv157Stat.dino++; shake = Math.max(shake, 6); }
+  else { wrkKill141(r, sh); stkKill144(r, sh); addScore(killScore()); prKill(); killFill146(sh); }
+  blip(150, 0.20, 'sawtooth', 0.16);
+  rv157Drop(r);
+  if (b164()){ rw164Hit(r); sfx164('sadhorn', 0); }        /* build 164: FOR SALE, on the lens */
+  else say(s157('RVW'), '#ff2fbe', true, null, 1.6);
+  rv157Stat.wreck++;
+  rv157 = null;
+}
+/* the shot loop, per round in flight: a bolt or an overdrive round hits it once (it counts as one of the bolt's cars) */
+function rv157Shot(sh){
+  var r = rv157; if (!r || r.ph === 'fade' || sh.rv157 || !(sh.left > 0)) return;
+  if (B158 && rv158Pass(sh, r)) return;   /* build 158: rounds pass through in the hop + the shield */
+  if (Math.abs(r.x - sh.x) < 0.22 && r.z > sh.prevZ - 340 && r.z <= sh.z + 340){
+    sh.rv157 = 1; sh.left--; r.hp--; rv157Stat.hits++;
+    if (r.hp <= 0) rv157Wreck(sh, 'shot'); else { rv157Hurt(r); if (B158) rv158Hit1(r); }   /* build 158: half speed + a 1 s shield */
+  }
+}
+/* the power-up it throws: forward to where you will be in ~2 s, in its lane, 1.3 s in the air */
+function rv157Drop(r){
+  var kinds = ['bolt', 'heart', 'dino'], kind = kinds[Math.min(2, (rvR()*3)|0)];
+  var vE = Math.max(speed, maxSpeedFor(lap)*0.6), zL = Math.max(position + Z_CAR + vE*csh153Ahead(vE), r.z + RV157.drop.past);
+  var k = rv157LaneOf(r.x), i;
+  for (i = 0; i < pickups.length; i++) if (pickups[i].x === LANES[k] && Math.abs(pickups[i].z - zL) < 3500){ k = (k + 1) % 4; break; }
+  var pk = {kind:kind, z:r.z, x:r.x, fl157:{t:0, z0:r.z, z1:zL, x0:r.x, x1:LANES[k], h:0}};
+  pickups.push(pk); rv157Stat.drops++;
+}
+function rv157FlyStep(dt){
+  for (var i = 0; i < pickups.length; i++){ var pk = pickups[i], f = pk.fl157; if (!f) continue;
+    f.t += dt; var u = Math.min(1, f.t/RV157.drop.T);
+    pk.z = f.z0 + (f.z1 - f.z0)*u; pk.x = f.x0 + (f.x1 - f.x0)*u*u*(3 - 2*u); f.h = 4*u*(1 - u)*RV157.drop.peak;
+    if (u >= 1){ pk.z = f.z1; pk.x = f.x1; delete pk.fl157; blip(520, 0.07, 'sine', 0.06); }
+  }
+}
+function rv157FlyDraw(pk){                    /* render(): a thrown power-up, lifted by its height */
+  var zRel = pk.z - position; if (zRel <= 180 || zRel > MAXZ) return;
+  projTo(PJ_RV157, zRel);
+  var lift = pk.fl157.h*CAR_W*PJ_RV157.ppu*3;
+  ctx.save(); ctx.translate(0, -lift);
+  if (pk.kind === 'heart') drawHeart(pk); else if (pk.kind === 'bolt') drawBoost(pk); else drawDinoPickup(pk);
+  ctx.restore();
+}
+/* a near miss on it: the same as a car's (156's rules) */
+function rv157Nm(r, lat){
+  chain++; chainT = B156 ? NM156.t : NM_CHAIN_T;
+  if (chain > chainBest) chainBest = chain;
+  var close = 1 - (lat - (CAR_W - 0.01))/(NM_BAND - (CAR_W - 0.01)), closeMul = 0.5 + close;
+  var nmX = B156 ? nm156Score() : 0;
+  if (!B156) addScore(NM_BASE*closeMul*Math.min(NM_MAX_MULT, chain)*(1 + 0.2*(lap - 1)));
+  var side = r.x > playerX ? 1 : -1;
+  nmPops.push({m:closeMul, t:0, side:side, x:nmX}); react('wink'); prAdd('nm'); if (nmPops.length > 5) nmPops.shift();
+  var shown = Math.round(closeMul*10)/10;
+  dBank += NM147 ? NM_LO147 + (NM_HI147 - NM_LO147)*(shown - 0.5) : (NM_FILL_LO + (NM_FILL_HI - NM_FILL_LO)*(shown - 0.5))*(BOLT146 ? NM_K146 : 1);
+  while (dBank >= 1){ dBank -= 1; giveBolt('nm'); }
+  blip(760 + Math.min(8, chain)*90, 0.05, 'sine', 0.07, side*0.8, 0.78);
+  if (B156) nm156Say();
+}
+/* update(), after the cars and the rounds have moved */
+function rv157Step(dt){
+  rv157FlyStep(dt);
+  var r = rv157; if (!r) return;
+  if (!b157() || r.zone !== zoneI){ rv157 = null; return; }
+  var P = RV157, vTop = maxSpeedFor(lap), pz = position + Z_CAR;
+  r.t += dt; rv157FxStep(r, dt); r.wob *= Math.pow(0.03, dt);
+  if (r.ph === 'fade'){ r.fade += dt; r.z += r.v*dt; if (r.fade >= P.fade) rv157 = null; return; }
+  if (r.ph === 'hop'){
+    r.hop += dt; var u0 = Math.min(1, r.hop/P.hop);
+    r.x = r.fromX + (LANES[r.lane] - r.fromX)*(u0*u0*(3 - 2*u0));
+    var Ah = rv157Ahead(r.lane, r.z); if (Ah[1] && Ah[0] < 500 + Math.pow(Math.max(0, r.v - Ah[1].speed), 2)/(2*7000)) r.v = Math.max(Ah[1].speed, r.v - P.dec*dt);
+    r.speed = r.v; r.z += r.v*dt;
+    if (u0 >= 1){
+      r.ph = 'race'; r.x = LANES[r.lane]; r.t0 = r.t; r.fromX = r.x;
+      rv157Fx(r, 'm', 6, 0); shake = Math.max(shake, 2);
+      if (b164()) rv164Land(r); else {          /* build 164: a rude horn, no card */
+      blip(70, 0.18, 'sine', 0.22, rv157Pan(r.x)); blip(110, 0.55, 'sawtooth', 0.07, rv157Pan(r.x), 3.4);
+      say(s157('RV'), '#ff2fbe', true, null, 1.6); }
+    }
+    return;
+  }
+  var rt = r.t - r.t0, tgt = vTop*(rt < P.A ? 1 : P.B);
+  var sl = csh153Slope(r.z), dr = Math.abs(sl)/S_PEAK > P.sharp;
+  r.dr = dr; r.ds = sl > 0 ? 1 : -1;
+  if (dr){ tgt *= P.drift; r.smT -= dt; if (r.smT <= 0){ r.smT = 0.12; rv157Fx(r, 'm', 1, 0); } }
+  /* a lane change in progress */
+  if (r.lcT > 0){ r.lcT -= dt; var q = Math.min(1, 1 - r.lcT/P.lc); r.x = r.fromX + (LANES[r.to] - r.fromX)*(q*q*(3 - 2*q));
+    if (r.lcT <= 0){ r.x = LANES[r.to]; r.prev = r.lane; r.lane = r.to; } }
+  var A = rv157Ahead(r.lane, r.z), gap = A[0], bc = A[1];
+  if (r.lane !== r.to){ var A2 = rv157Ahead(r.to, r.z); if (A2[0] < gap){ gap = A2[0]; bc = A2[1]; } }
+  var cGap = gap, cBc = bc, yl = rv157LaneOf(playerX), yGap = 1e9;
+  if ((yl === r.lane || yl === r.to) && pz > r.z - HIT_BACK){ yGap = pz - r.z - HIT_FRONT;
+    var tcY = yGap/Math.max(1, r.v - speed), tcC = bc ? gap/Math.max(1, r.v - bc.speed) : 99;
+    if (tcY < tcC){ gap = yGap; bc = {speed:speed, you:1}; } }
+  var close = bc ? Math.max(1, r.v - bc.speed) : 1, tc = bc ? gap/close : 99;
+  var youBehind = yl === r.lane && pz < r.z && pz > r.z - 6000 && speed > r.v && (r.z - pz - HIT_FRONT)/(speed - r.v) < P.youTc;
+  var boxed = false;
+  if (r.spT > 0){                              /* the squeeze: along the lane line, +20 % */
+    r.spT -= dt; r.sqT += dt; tgt = vTop*P.sprintK;
+    var sx = LANES[r.lane] + r.sqSide*P.sqOff; r.x += (sx - r.x)*Math.min(1, dt/0.08);
+    if (r.spT <= 0 && rv157Beside(r)) r.spT = 0.05;   /* still rubbing a car: stay on the line */
+    if (r.spT <= 0){
+      var ks = [r.lane, r.lane + r.sqSide], back = -1, j;
+      for (j = 0; j < 2; j++) if (ks[j] >= 0 && ks[j] < 4 && rv157Room(ks[j], r.z, HIT_FRONT + 300, null, r.v, P.sqIn + 0.6)){ back = ks[j]; break; }
+      if (back < 0 && r.sqT < P.sprintMax) r.spT = 0.1;
+      else { if (back < 0) back = r.lane; r.to = back; r.fromX = r.x; r.lcT = P.sqIn; r.lcAt = r.t; r.prev = r.lane; r.sqT = 0; r.sqEnd = r.t; }
+    }
+  } else if ((bc && tc < P.look && r.lcT <= 0) || (youBehind && r.lcT <= 0)){
+    var opts = [], k;
+    for (k = r.lane - 1; k <= r.lane + 1; k += 2){ if (k < 0 || k > 3) continue;
+      if (k === r.prev && r.t - r.lcAt < P.lcBack) continue;
+      var Ak = rv157Ahead(k, r.z), tck = Ak[1] ? Ak[0]/Math.max(1, r.v - Ak[1].speed) : 99;
+      if (tck > Math.max(P.look, tc + 0.25) && rv157Room(k, r.z, HIT_FRONT + 400)) opts.push([tck, k]); }
+    if (opts.length){ opts.sort(function(a, b){ return b[0] - a[0]; }); r.to = opts[0][1]; r.fromX = r.x; r.lcT = P.lc; r.lcAt = r.t; r.prev = r.lane; rv157Stat.lcs++; }
+    else boxed = !!(bc && tc < P.look) || youBehind;
+  } else if (bc && tc < P.look) boxed = true;
+  if (boxed && r.spT <= 0){
+    r.boxRun += dt;
+    var level = Math.abs(pz - r.z) < P.level;
+    if ((level || r.boxRun > P.sq || youBehind) && !(bc && bc.you)){
+      var side = r.lane === 0 ? 1 : (r.lane === 3 ? -1 : (rvR() < 0.5 ? -1 : 1));
+      if (yl === r.lane + side && Math.abs(pz - r.z) < 1500 && r.lane - side >= 0 && r.lane - side < 4) side = -side;   /* away from you */
+      r.sqSide = side; r.spT = P.sprintT; r.sqT = 0; r.boxRun = 0; rv157Stat.sq++;
+      blip(392, 0.16, 'square', 0.08, rv157Pan(r.x)); setTimeout(function(){ blip(494, 0.20, 'square', 0.08, rv157Pan(r.x)); }, 170);   /* the horn */
+    }
+  } else if (!boxed) r.boxRun = 0;
+  if (r.spT <= 0){                             /* a faster car close behind: keep ahead of it (traffic never sees the rival) */
+    var Bh = rv157Behind(r.lane, r.z);
+    if (r.lcT > 0 && r.to !== r.lane){ var Bh2 = rv157Behind(r.to, r.z); if (Bh2[0] < Bh[0]) Bh = Bh2; }
+    if (Bh[1] && Bh[1].speed > r.v*0.98 && Bh[0] < 900){
+      tgt = Math.max(tgt, Bh[1].speed*1.06);
+      if (cBc && cGap < 900 && cBc.speed < Bh[1].speed && r.lcT <= 0 && !(bc && bc.you)){   /* sandwiched: out along the line */
+        var sd2 = r.lane === 0 ? 1 : (r.lane === 3 ? -1 : (rvR() < 0.5 ? -1 : 1));
+        if (yl === r.lane + sd2 && Math.abs(pz - r.z) < 1500 && r.lane - sd2 >= 0 && r.lane - sd2 < 4) sd2 = -sd2;
+        r.sqSide = sd2; r.spT = P.sprintT; r.sqT = 0; r.boxRun = 0; rv157Stat.sq++; tgt = vTop*P.sprintK;
+      }
+    }
+  }
+  if (r.spT <= 0){                             /* never into the back of a car, or of you: brake to its speed in time */
+    var cl3 = cBc ? Math.max(0, r.v - cBc.speed) : 0, cl4 = Math.max(0, r.v - speed);
+    if (cBc && cGap < 500 + cl3*cl3/(2*7000)) tgt = Math.min(tgt, cBc.speed*(cGap < 300 ? 0.97 : 1));
+    if (yGap < 1e8 && yGap < 500 + cl4*cl4/(2*7000)) tgt = Math.min(tgt, speed*(yGap < 300 ? 0.97 : 1));
+  }
+  var dv = tgt - r.v, up = (rt < 2 && r.v < vTop*0.9) ? P.launch : P.acc;
+  r.brk = dv < -200;
+  r.v += Math.max(-P.dec*dt, Math.min(up*dt, dv)); r.speed = r.v;
+  r.z += r.v*dt;
+  /* contacts with traffic: in a squeeze = sparks; a yellow switcher cutting in = a bump; anything else = counted (a bug) */
+  var hc = null, i, c, d;
+  for (i = 0; i < cars.length; i++){ c = cars[i]; d = c.z - r.z;
+    if (d < HIT_FRONT && d > -HIT_BACK - (c.lx||0) && Math.abs(c.x - r.x) < CAR_W - 0.01){ hc = c; break; } }
+  if (hc){
+    if (r.spT > 0){ r.spkT -= dt; if (r.spkT <= 0){ r.spkT = 0.03; rv157Fx(r, 's', 2, hc.x > r.x ? 1 : -1); }
+      r.snT -= dt; if (r.snT <= 0){ r.snT = 0.09; blip(2200 + rvDR()*1800, 0.03, 'square', 0.025, rv157Pan(r.x)); }
+      if (hc !== r.lastHit) rv157Stat.sqHit++; }
+    else if (hc !== r.lastHit){
+      if (hc.weaver) rv157Stat.bumps++; else { rv157Stat.hitCar++; if (rv157Dbg) rv157Dbg.push({t:+r.t.toFixed(2), sinceLc:+(r.t-r.lcAt).toFixed(2), sinceSq:+(r.t-(r.sqEnd||-9)).toFixed(2), lcT:+r.lcT.toFixed(2), lc:r.lcT>0, lx:hc.lx||0, d:Math.round(hc.z-r.z), dx:+(hc.x-r.x).toFixed(2), v:Math.round(r.v), cv:Math.round(hc.speed), lane:r.lane, to:r.to, ph:hc.phase||'', box:+r.boxRun.toFixed(2)}); }
+      r.v *= P.bump; r.wob = 0.8; rv157Fx(r, 's', 8, hc.x > r.x ? 1 : -1);
+      blip(140, 0.16, 'sawtooth', 0.12, rv157Pan(r.x));
+    }
+  }
+  r.lastHit = hc;
+  /* you: the dino eats it; contact = the rear-tap price; passing it = a pass (once) */
+  var dz = r.z - pz, dzPrev = dz + (speed - r.v)*dt, lat = Math.abs(r.x - playerX);
+  var inBox = Math.min(dz, dzPrev) < HIT_FRONT && Math.max(dz, dzPrev) > -HIT_BACK;
+  if (dinoT > 0 && inBox && lat < DINO_HIT){ rv157Wreck(null, 'dino'); return; }
+  if (dinoT <= 0 && invT <= 0 && spinT <= 0 && inBox && lat < CAR_W - 0.01){ crash(true, 2); r.wob = 0.6; rv157Stat.hitYou++; }
+  if (!r.passed && dz < 0){
+    r.passed = true; overtakes++; addScore(180*(1 + 0.2*(lap - 1))); blip(1200, 0.05, 'sine', 0.06);
+    if (dinoT <= 0 && spinT <= 0 && lat < NM_BAND && lat >= CAR_W - 0.01 && speed > vTop*0.45) rv157Nm(r, lat);
+  }
+  /* gone: past the briefcase line (it escaped), left far behind, or too long */
+  var vE = Math.max(speed, vTop*0.6);
+  if (r.z > pz + vE*csh153Ahead(vE) || rt > P.tmax){ r.ph = 'fade'; r.fade = 0; rv157Stat.fade++; }
+  else if (r.z < pz - P.lost){ rv157 = null; rv157Stat.behind++; }
+}
+/* render(): it joins the draw list like a car */
+function rv157List(a, nd){ if (rv157 && B157 && (state === 'playing' || state === 'paused' || state === 'gameover')) a[nd++] = rv157; return nd; }
+function rv157Draw(r){
+  r.mk = null;
+  var zRel = r.z - position; if (zRel <= 180 || zRel > MAXZ) return;
+  var p = projTo(PJ_RV157, zRel), P = RV157;
+  var a = (1 - fogAt(zRel))*(r.ph === 'fade' ? Math.max(0, 1 - r.fade/P.fade) : 1);
+  var w = CAR_W*p.ppu, x = W/2 + p.ppu*(bend(zRel) + r.x - playerX), gy = p.y;
+  if (x < -w*2 || x > W + w*2) return;
+  var u = r.ph === 'hop' ? Math.min(1, r.hop/P.hop) : 1, lift = r.ph === 'hop' ? Math.sin(Math.PI*u)*P.hopH*w : 0;
+  var rot = (r.ph === 'hop' ? r.spin*(1 - u)*(1 - u)*Math.PI*0.9 : 0) + (b160() ? (r.ph === 'hop' ? 0 : r.ln || 0) : (r.dr ? r.ds*P.tilt : 0)) + r.wob*0.12*Math.sin(r.t*38);
+  ctx.globalAlpha = a*0.25*(1 - 0.5*Math.min(1, lift/Math.max(1, w))); ctx.fillStyle = r.lk.paint.a;
+  ctx.beginPath(); ctx.ellipse(x, gy, Math.max(1, w*0.62), Math.max(1, w*0.09), 0, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = a;
+  if (w < 8){
+    var mw = Math.max(5, w), mh = Math.max(4, w*0.8);
+    ctx.fillStyle = r.lk.paint.a; ctx.fillRect(x - mw/2, gy - lift - mh, mw, mh);
+    ctx.fillStyle = '#ff5555'; ctx.fillRect(x - mw/2, gy - lift - mh*0.5, mw, Math.max(1, mh*0.18));
+    ctx.globalAlpha = 1; r.mk = {x:x, y:gy - lift - mh, w:w, a:a}; return;
+  }
+  tvNow = performance.now();
+  if (r.fx.length && b160()) rv160FxDraw(r, zRel, a, 'd');   /* build 160: the drift's smoke, behind the car */
+  ctx.save(); ctx.translate(x, gy - lift);
+  if (rot){ ctx.translate(0, -w*0.45); ctx.rotate(rot); ctx.translate(0, w*0.45); }
+  tvDrawRival(r, w, {sig:0, on:false, brk:r.brk});
+  if (r.flm > 0 && b159()) rv159Flame(r, w, a);   /* build 159: the booster */
+  ctx.restore();
+  if (r.fx.length && b160()) rv160FxDraw(r, zRel, a, 'e');   /* ... and its sparks, in front */
+  for (var i = 0; i < r.fx.length; i++){ var f = r.fx[i], fq = f.t/f.life, fp = projTo(PJ_CAR, Math.max(200, zRel + f.zo));
+    var fx = W/2 + fp.ppu*(bend(Math.max(200, zRel + f.zo)) + r.x + f.xo - playerX), fyy = fp.y - f.h*CAR_W*fp.ppu, fw = CAR_W*fp.ppu;
+    if (f.k === 'd' || f.k === 'e') continue;   /* build 160: rv160FxDraw() */
+    if (f.k === 's'){ ctx.globalAlpha = a*(1 - fq*0.8); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = fq < 0.35 ? '#fffbe0' : '#ffc23a'; ctx.lineWidth = Math.max(1.5, fw*0.04);
+      ctx.beginPath(); ctx.moveTo(fx, fyy); ctx.lineTo(fx - f.vx*fw*0.22, fyy + f.vh*fw*0.07); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+    else { ctx.globalAlpha = a*0.35*(1 - fq); ctx.fillStyle = '#d8d4e8';
+      ctx.beginPath(); ctx.arc(fx, fyy - fw*0.05, Math.max(1.5, fw*(0.10 + 0.22*fq)), 0, Math.PI*2); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  r.mk = {x:x, y:gy - lift - w*0.86, w:w, a:a};
+}
+/* the top layer, under your car: a pink arrow + two health pips over it (ungraded, always readable) */
+function rv157MarkDraw(){
+  var r = rv157; if (!r || !B157 || !r.mk || r.ph === 'hop') return;
+  var m = r.mk, s = Math.max(12, Math.min(24, m.w*0.36)), bob = Math.sin(performance.now()/170)*s*0.16;
+  var pw = Math.max(8, Math.min(16, m.w*0.21)), ph = Math.max(3.5, pw*0.38), gp = Math.max(2, pw*0.28), i;
+  var hN = r.hpM || RV157.hp, y = m.y - 3 - ph, x0 = m.x - (pw*hN + gp*(hN - 1))/2;
+  ctx.save(); ctx.globalAlpha = m.a;
+  for (i = 0; i < hN; i++){
+    var lit = i < r.hp || (B158 && r.shT > 0 && (i === r.hp || !b160()) && Math.floor(r.shT*RV158.blink) % 2 === 0);   /* build 158: blinks in the shield */
+    ctx.fillStyle = lit ? '#ff2fbe' : 'rgba(40,20,55,.85)'; ctx.fillRect(x0 + i*(pw + gp), y, pw, ph);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.strokeRect(x0 + i*(pw + gp) + 0.5, y + 0.5, pw - 1, ph - 1);
+  }
+  var ay = y - 3 - s*0.75 + bob;
+  ctx.beginPath(); ctx.moveTo(m.x - s*0.5, ay); ctx.lineTo(m.x + s*0.5, ay); ctx.lineTo(m.x, ay + s*0.62); ctx.closePath();
+  ctx.shadowColor = '#ff2fbe'; ctx.shadowBlur = hb(8); ctx.fillStyle = '#ff2fbe'; ctx.fill(); ctx.shadowBlur = 0;
+  ctx.lineWidth = Math.max(1.2, s*0.08); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
+  ctx.restore();
+}
+/* ---- end build 157 block ---- */
+/* ---------------------------------------------------------------
+   BUILD 158 - Carlos's 157 rival playtest (12-21, claude/vapor-lane-build-158-plan.md)
+   1. The rival runs at your top speed for 7 s after landing (was 5), then +10 % as before.
+   2. It speeds up exactly as fast as you do (your chassis, your lap: maxSpeedFor(lap)/accT146()); 157's
+      faster launch is gone. It brakes as before.
+   3. HIS GAP RULE (first 7 s, from landing on): 6 carrier lengths or more ahead of you, it eases off to 80 % of
+      your current speed (never below 45 % of your top: so if you brake, it waits); back to your top speed once you
+      are within 3 lengths. Its safety rules still win. After the 7 s: no gap rule, it escapes as in 157.
+   4. TWO HITS, fixed: the round that wrecked the carrier can't hit the rival it let out (that was the one-shot
+      bug: it caught it 0.08 s into its hop); no hits during the hop (rounds pass through); the first hit halves its
+      speed (it climbs back at your rate) and gives it a 1 s shield (rounds pass through, the lost pip blinks), so
+      overdrive's 5 rounds a second can't wreck it in one burst. The dino still eats it whole.
+   5. LANE CHANGES LIKE YOUR CAR: it steers with your car's own steering (your chassis' grip x the zone's, the
+      light-tap ramp, letting go when its coast-out lands in the lane), so a lane change takes what yours would.
+      When the car ahead is too close to clear by steering, it does a drift lane change (your drift steering) and
+      drops to 85 % like you, then back up at your gas rate; too close even for that: it brakes and follows. Moves
+      onto and off the squeeze line steer the same way. Claude's call: while it follows a slower car it keeps
+      looking for a way past (a free lane, else the squeeze after 0.75 s), instead of 157's waiting.
+   Off switch: B158 = false = build 157 (behaviour and pixels).
+--------------------------------------------------------------- */
+var B158 = true;
+rv157Stat.ease158 = 0; rv157Stat.dlc158 = 0; rv157Stat.pass158 = 0;   /* tests: seconds of easing, drift lane changes, rounds that passed through */
+var RV158 = { A:7, gapOn:6, gapOff:3, ease:0.80, easeMin:0.45, hit1:0.5, shield:1.0, lcMargin:1.15, look:1.0,
+  landT:1.2, youTc:1.6, youWin:9000, clear:0.25, settleX:0.03, settleV:0.15, sqLine:0.05, sqEntry:1.5, blink:8 };
+function rv158Grip(){ return CH_().grip*Z().grip; }
+/* your car's CLASSIC steering (steer146 + drAg147 + the drift's resp x 1.4), run on the rival's own state */
+function rv158Steer(r, input, drifting, dt, spct, g){
+  var agility = (1.60 - 0.70*spct)*g, resp = (9.5 - 5.4*spct)*g;
+  if (drifting){ r.drT += dt; r.drOff = 0; } else { r.drOff += dt; if (r.drOff >= DR_GRACE147) r.drT = 0; }
+  if (drifting){ agility *= DRIFT147 ? (DR_AG0_147 + (DR_AG1_147 - DR_AG0_147)*Math.min(1, r.drT/DR_AGT147)) : (STEER146 ? DRIFT_AG146 : 1.85); resp *= 1.4; }
+  var target = input*agility, k = Math.min(1, resp*dt), h = r.sh;
+  if (!STEER146) r.sv += (target - r.sv)*k;
+  else {
+    if (r.sv !== h.last){ h.sv = r.sv; h.s0 = r.sv; h.t = 0; }
+    if (!input){ r.sv += (0 - r.sv)*k; h.sv = r.sv; h.dir = 0; }
+    else {
+      if (input !== h.dir){ h.dir = input; h.t = 0; h.s0 = r.sv; h.sv = r.sv; } else h.t += dt;
+      h.sv += (target - h.sv)*k;
+      r.sv = h.s0 + (h.sv - h.s0)*(TAP_K0 + (1 - TAP_K0)*Math.pow(Math.min(1, h.t/TAP_T), TAP_POW));
+    }
+    h.last = r.sv;
+  }
+  r.x += r.sv*dt*Math.min(1, spct*3.2);
+}
+/* steer toward x = tx the way a player does: hold the wheel until the coast-out lands on tx, then let go */
+function rv158Ctl(r, tx, dr, dt, spct){
+  var g = rv158Grip(), m = Math.min(1, spct*3.2), resp0 = (9.5 - 5.4*spct)*g, d = tx - r.x, s = d > 0 ? 1 : -1, inp = 0;
+  if (r.tx !== tx){ r.tx = tx; r.hold = Math.abs(d) > 0.02; }
+  if (r.hold){
+    if ((r.x + r.sv*m/Math.max(0.5, resp0) - tx)*s >= 0) r.hold = false;   /* let go: the coast-out lands on it */
+    else inp = s;
+  } else if (Math.abs(d) > 0.06 && Math.abs(r.sv) < 0.05){ r.hold = true; inp = s; }   /* fell short: steer again */
+  var drifting = !!(dr && inp);
+  rv158Steer(r, inp, drifting, dt, spct, g);
+  if (!inp && Math.abs(tx - r.x) < 0.04 && Math.abs(r.sv) < 0.2) r.x += (tx - r.x)*Math.min(1, dt*4);   /* lane keeping */
+  return drifting;
+}
+/* how long a lane change takes your car right now (cached per grip / speed share): clear = 0.25 across, settle = in the lane */
+var rv158C = {};
+function rv158Clear(spct){
+  var g = rv158Grip(), q = Math.round(spct*20)/20, key = g.toFixed(3) + '|' + q;
+  if (rv158C[key]) return rv158C[key];
+  var out = {}, dt = 1/60, maxS = 1, dl;
+  for (dl = 0; dl < 2; dl++){
+    var o = {x:0, sv:0, sh:{sv:0, s0:0, dir:0, t:0, last:0}, drT:0, drOff:9, tx:null, hold:false}, t = 0, v = q, clear = null, settle = null;
+    while (t < 3){
+      var sp = Math.max(0.05, v);
+      var drf = rv158Ctl(o, 0.5, !!dl, dt, sp);
+      if (dl){ if (drf){ if (v > DRIFT_HOLD) v = Math.max(DRIFT_HOLD, v - dt/1.15); } else v = Math.min(q, v + dt/accT146()); }
+      t += dt;
+      if (clear === null && o.x >= RV158.clear) clear = t;
+      if (settle === null && !o.hold && Math.abs(o.x - 0.5) < RV158.settleX && Math.abs(o.sv) < RV158.settleV){ settle = t; break; }
+    }
+    out[dl ? 'd' : 'p'] = {clear:clear || 3, settle:settle || 3};
+  }
+  rv158C[key] = out;
+  return out;
+}
+/* lane k free for a lane change that takes T s (cars, cars closing from behind, and you) */
+function rv158Room(r, k, need, T, vLow){   /* vLow: the speed it may slow to (the car it follows): cars behind and you close on that */
+  var z = r.z, v = r.v, vl = vLow === undefined ? v : Math.min(v, vLow), i, c, d, pz = position + Z_CAR;
+  for (i = 0; i < cars.length; i++){ c = cars[i]; if (!rv157InLane(c, k)) continue; d = c.z - z;
+    if (d >= 0){ if (d < need + Math.max(0, v - c.speed)*T) return false; }
+    else if (d > -RV157.behind - (c.lx||0) - Math.max(0, c.speed - vl)*T) return false; }
+  if (rvYou160(k)){
+    var dp = pz - z;
+    if (dp > -(RV157.safeAhead + Math.max(0, speed - vl)*T) && dp < RV157.safeBehind + Math.max(0, need - 1200) + Math.max(0, v - speed)*T) return false;
+  }
+  return true;
+}
+function rv158Init(r){
+  r.st158 = 1; r.sv = 0; r.sh = {sv:0, s0:0, dir:0, t:0, last:0}; r.drT = 0; r.drOff = 9; r.tx = null; r.hold = false;
+  r.lc = 0; r.lcDr = false; r.shT = 0; r.gm = false; r.sqOn = false; r.sqE = 0;
+}
+/* the shot loop: rounds pass through it during the hop and the shield (marked, so they can't hit it later) */
+function rv158Pass(sh, r){
+  if (r.ph !== 'hop' && !(r.shT > 0)) return false;
+  if (Math.abs(r.x - sh.x) < 0.22 && r.z > sh.prevZ - 340 && r.z <= sh.z + 340){ sh.rv157 = 2; rv157Stat.pass158++; }
+  return true;
+}
+function rv158Hit1(r){ r.v *= b160() ? RV160.hit1 : (b159() ? RV159.hit1 : RV158.hit1); if (b160()) r.hurt = RV160.hurtMax; r.speed = r.v; r.shT = RV158.shield; }
+/* update(), after the cars and the rounds have moved (157's rv157Step with his 158 rules) */
+function rv158Step(dt){
+  rv157FlyStep(dt);
+  var r = rv157; if (!r) return;
+  if (!b157() || r.zone !== zoneI){ rv157 = null; return; }
+  if (!r.st158) rv158Init(r);
+  var P = RV157, Q = RV158, vTop = maxSpeedFor(lap), pz = position + Z_CAR, upA = vTop/accT146(), L = LV_LEN.carrier;
+  r.t += dt; rv157FxStep(r, dt); r.wob *= Math.pow(0.03, dt);
+  if (r.shT > 0) r.shT = Math.max(0, r.shT - dt);
+  if (r.ph === 'fade'){ r.fade += dt; r.z += r.v*dt; if (r.fade >= P.fade) rv157 = null; return; }
+  if (r.ph === 'hop'){
+    r.hop += dt; var u0 = Math.min(1, r.hop/P.hop);
+    r.x = r.fromX + (LANES[r.lane] - r.fromX)*(u0*u0*(3 - 2*u0));
+    var fly = b159() && r.vh !== undefined; if (fly) r.v = r.vh;   /* build 159: thrown, over whatever is under it */
+    var Ah = rv157Ahead(r.lane, r.z); if (!fly && Ah[1] && Ah[0] < 500 + Math.pow(Math.max(0, r.v - Ah[1].speed), 2)/(2*7000)) r.v = Math.max(Ah[1].speed, r.v - P.dec*dt);
+    r.speed = r.v; r.z += r.v*dt;
+    if (u0 >= 1){
+      if (fly){ r.v = Math.min(vTop, Math.max(speed, vTop*0.6)); r.speed = r.v; r.z -= Math.max(0, r.hop - P.hop)*(r.vh - r.v); r.wasA = r.z >= pz; }   /* build 159: lands at your speed (the same spot at any frame rate) */
+      r.ph = 'race'; r.x = LANES[r.lane]; r.t0 = r.t; r.fromX = r.x; r.tx = r.x; r.hold = false;
+      r.gm = r.z - pz >= Q.gapOn*L;          /* his gap rule, from landing */
+      rv157Fx(r, 'm', 6, 0); shake = Math.max(shake, 2);
+      if (b164()) rv164Land(r); else {          /* build 164: a rude horn, no card */
+      blip(70, 0.18, 'sine', 0.22, rv157Pan(r.x)); blip(110, 0.55, 'sawtooth', 0.07, rv157Pan(r.x), 3.4);
+      say(s157('RV'), '#ff2fbe', true, null, 1.6); }
+    }
+    return;
+  }
+  var rt = r.t - r.t0, early = rt < rvA160(), spct = clamp(r.v/vTop, 0, 1);
+  var tgt = vTop*(early ? 1 : P.B);
+  var sl = csh153Slope(r.z), bdr = Math.abs(sl)/S_PEAK > P.sharp;
+  if (bdr) tgt *= P.drift;
+  if (early){                                  /* his gap rule */
+    var gp = r.z - pz;
+    if (r.gm){ if (gp <= Q.gapOff*L) r.gm = false; } else if (gp >= Q.gapOn*L) r.gm = true;
+    if (r.gm){ tgt = Math.min(tgt, Math.max(Q.easeMin*vTop, Q.ease*speed)); rv157Stat.ease158 += dt; }
+  } else r.gm = false;
+  var tgtW = tgt;                              /* the pace it wants before any braking */
+  /* who blocks it: its lane, the lane it is moving into, and its old lane only while it still overlaps a car there */
+  var lanes = [r.lane];
+  if (r.lc && r.to !== r.lane){ lanes = [r.to]; if (Math.abs(r.x - LANES[r.lane]) < CAR_W + 0.02) lanes.push(r.lane); }
+  var gap = 1e9, bc = null, j;
+  for (j = 0; j < lanes.length; j++){ var Aj = rv157Ahead(lanes[j], r.z); if (Aj[0] < gap){ gap = Aj[0]; bc = Aj[1]; } }
+  var cGap = gap, cBc = bc, yl = rv157LaneOf(playerX), yGap = 1e9;
+  if (rvYouAny160(lanes, yl) && pz > r.z - HIT_BACK){ yGap = pz - r.z - HIT_FRONT;
+    var tcY = yGap/Math.max(1, r.v - speed), tcC = bc ? gap/Math.max(1, r.v - bc.speed) : 99;
+    if (tcY < tcC){ gap = yGap; bc = {speed:speed, you:1}; } }
+  var tc = bc ? gap/Math.max(1, r.v - bc.speed) : 99;                    /* real time to contact */
+  var tcW = bc ? gap/Math.max(1, Math.max(r.v, tgtW) - bc.speed) : 99;   /* at the pace it wants */
+  var youBehind = rvYou160(r.lane) && pz < r.z && pz > r.z - Q.youWin && speed > r.v && (r.z - pz - HIT_FRONT)/(speed - r.v) < Q.youTc;   /* you closing from behind: it reacts sooner than 157 (its moves are slower) */
+  var boxed = false, lcDrNow = false, cl = rv158Clear(spct);
+  var vLow = (cBc && cGap < 500 + Math.pow(Math.max(0, r.v - cBc.speed), 2)/(2*7000) + r.v*0.6) ? Math.min(r.v, cBc.speed) : r.v;   /* it may have to slow to the car ahead while it moves */
+  if (r.spT > 0){                              /* the squeeze: steer onto the lane line, then +20 % along it */
+    var sx = b160() && r.sqY !== undefined ? r.sqY : LANES[r.lane] + r.sqSide*P.sqOff;
+    if (!r.sqOn){ r.sqE += dt; if (Math.abs(r.x - sx) < Q.sqLine || r.sqE > Q.sqEntry) r.sqOn = true; }
+    if (r.sqOn){ r.spT -= dt; r.sqT += dt; tgt = vTop*P.sprintK; }
+    rv158Ctl(r, sx, false, dt, spct);
+    if (r.sqOn && r.spT <= 0 && rv157Beside(r)) r.spT = 0.05;   /* still rubbing a car: stay on the line */
+    if (r.sqOn && r.spT <= 0){
+      var ks = [r.lane, r.lane + r.sqSide], back = -1;
+      for (j = 0; j < 2; j++) if (ks[j] >= 0 && ks[j] < 4 && rv158Room(r, ks[j], HIT_FRONT + 300, cl.p.settle)){ back = ks[j]; break; }
+      if (back < 0 && r.sqT < P.sprintMax) r.spT = 0.1;
+      else { if (back < 0) back = r.lane; r.prev = r.lane; r.to = back; r.lc = 1; r.lcDr = false; r.lcAt = r.t; r.sqT = 0; r.sqEnd = r.t; r.sqOn = false; r.spT = 0; r.sqY = undefined; }
+    }
+  } else {
+    if (!r.lc && ((bc && tcW < Q.look) || youBehind)){
+      var plainOK = tc >= cl.p.clear*Q.lcMargin, driftOK = tc >= cl.d.clear*Q.lcMargin;
+      if (plainOK || driftOK){
+        var T = plainOK ? cl.p.settle : cl.d.settle, opts = [], k;
+        for (k = r.lane - 1; k <= r.lane + 1; k += 2){ if (k < 0 || k > 3) continue;
+          if (k === r.prev && r.t - Math.max(r.lcAt, r.lcEnd || -9) < P.lcBack) continue;   /* no change back within 1 s */
+          var Ak = rv157Ahead(k, r.z), tck = Ak[1] ? Ak[0]/Math.max(1, Math.max(r.v, tgtW) - Ak[1].speed) : 99;
+          if (tck > Math.max(Q.look, (bc ? tcW : 0) + 0.25) && rv158Room(r, k, HIT_FRONT + 400, T, vLow)) opts.push([tck, k]); }
+        if (opts.length){ opts.sort(function(a, b){ return b[0] - a[0]; });
+          r.prev = r.lane; r.to = opts[0][1]; r.lc = 1; r.lcDr = !plainOK; r.lcAt = r.t; rv157Stat.lcs++;
+          if (r.lcDr) rv157Stat.dlc158++; }
+        else boxed = !!(bc && tcW < Q.look) || youBehind;
+      } else boxed = true;                     /* too close even for a drift: brake and follow */
+    } else if (!r.lc && bc && tcW < Q.look) boxed = true;
+    /* steer: into the new lane (a lane change) or keep its lane */
+    if (r.lc){
+      lcDrNow = rv158Ctl(r, LANES[r.to], r.lcDr, dt, spct);
+      if (!r.hold && Math.abs(r.x - LANES[r.to]) < Q.settleX && Math.abs(r.sv) < Q.settleV){ r.lane = r.to; r.lc = 0; r.lcDr = false; r.lcEnd = r.t; }
+    } else rv158Ctl(r, LANES[r.lane], false, dt, spct);
+  }
+  if (lcDrNow) tgt = Math.min(tgt, vTop*DRIFT_HOLD);   /* a drift lane change: down to 85 % like you */
+  r.dr = bdr || lcDrNow; r.ds = lcDrNow ? (LANES[r.to] > r.x ? 1 : -1) : (sl > 0 ? 1 : -1);
+  if (b160()){ rv160Lean(r, dt, sl); if (r.dr) rv160Drift(r, dt); else { r.smT = 0; r.spkD = 0; } } else
+  if (r.dr){ r.smT -= dt; if (r.smT <= 0){ r.smT = 0.12; rv157Fx(r, 'm', 1, 0); } }
+  if (boxed && r.spT <= 0){
+    r.boxRun += dt;
+    var level = Math.abs(pz - r.z) < P.level;
+    var sqU = b160() && bc && bc.you && !r.lc && pz > r.z && r.boxRun > RV160.sqYou && rv160SqYou(r);   /* build 160: past you too */
+    if (sqU){ r.spT = P.sprintT; r.sqT = 0; r.sqE = 0; r.sqOn = false; r.boxRun = 0; rv157Stat.sq++; rv157Stat.sqYou160++;
+      blip(392, 0.16, 'square', 0.08, rv157Pan(r.x)); setTimeout(function(){ blip(494, 0.20, 'square', 0.08, rv157Pan(r.x)); }, 170); }
+    else if ((level || r.boxRun > P.sq || youBehind) && !(bc && bc.you)){
+      var side = r.lane === 0 ? 1 : (r.lane === 3 ? -1 : (rvR() < 0.5 ? -1 : 1));
+      if ((b160() ? rvYou160(clamp(r.lane + side, 0, 3)) && pz > r.z - 1500 && pz - r.z < RV160.sideFar : yl === r.lane + side && Math.abs(pz - r.z) < 1500) && r.lane - side >= 0 && r.lane - side < 4) side = -side;   /* away from you */
+      r.sqSide = side; r.spT = P.sprintT; r.sqT = 0; r.sqE = 0; r.sqOn = false; r.boxRun = 0; r.lc = 0; rv157Stat.sq++;
+      blip(392, 0.16, 'square', 0.08, rv157Pan(r.x)); setTimeout(function(){ blip(494, 0.20, 'square', 0.08, rv157Pan(r.x)); }, 170);   /* the horn */
+    }
+  } else if (!boxed) r.boxRun = 0;
+  if (!(r.spT > 0 && r.sqOn)){                 /* a faster car close behind: keep ahead of it (traffic never sees the rival) */
+    var Bh = rv157Behind(r.lane, r.z);
+    if (r.lc && r.to !== r.lane){ var Bh2 = rv157Behind(r.to, r.z); if (Bh2[0] < Bh[0]) Bh = Bh2; }
+    if (Bh[1] && Bh[1].speed > r.v*0.98 && Bh[0] < 900){
+      tgt = Math.max(tgt, Bh[1].speed*1.06);
+      if (cBc && cGap < 900 && cBc.speed < Bh[1].speed && !r.lc && !(r.spT > 0) && !(bc && bc.you)){   /* sandwiched: out along the line */
+        var sd2 = r.lane === 0 ? 1 : (r.lane === 3 ? -1 : (rvR() < 0.5 ? -1 : 1));
+        if ((b160() ? rvYou160(clamp(r.lane + sd2, 0, 3)) && pz > r.z - 1500 && pz - r.z < RV160.sideFar : yl === r.lane + sd2 && Math.abs(pz - r.z) < 1500) && r.lane - sd2 >= 0 && r.lane - sd2 < 4) sd2 = -sd2;
+        r.sqSide = sd2; r.spT = P.sprintT; r.sqT = 0; r.sqE = 0; r.sqOn = false; r.boxRun = 0; rv157Stat.sq++;
+      }
+    }
+  }
+  if (!(r.spT > 0 && r.sqOn)){                 /* never into the back of a car, or of you: brake to its speed in time */
+    var cl3 = cBc ? Math.max(0, r.v - cBc.speed) : 0, cl4 = Math.max(0, r.v - speed);
+    if (cBc && cGap < 500 + cl3*cl3/(2*7000)) tgt = Math.min(tgt, cBc.speed*(cGap < 300 ? 0.97 : 1));
+    for (j = 0; j < cars.length; j++){ var c5 = cars[j];   /* and any slower car beyond it (a switcher leaving its lane can unmask one) */
+      if (c5 === cBc || c5.speed >= r.v) continue; var g5 = c5.z - r.z - HIT_FRONT; if (g5 < -HIT_BACK - (c5.lx||0) - HIT_FRONT || g5 > 9000) continue;
+      var inL = false; for (var q5 = 0; q5 < lanes.length; q5++) if (rv157InLane(c5, lanes[q5])) inL = true; if (!inL) continue;
+      var cl5 = r.v - c5.speed; if (g5 < 500 + cl5*cl5/(2*7000)) tgt = Math.min(tgt, c5.speed*(g5 < 300 ? 0.97 : 1)); }
+    if (yGap < 1e8 && yGap < 500 + cl4*cl4/(2*7000)) tgt = Math.min(tgt, speed*(yGap < 300 ? 0.97 : 1));
+  }
+  if (b160()){ var pv = rv160Path(r, r.spT > 0 ? (r.sqY !== undefined ? r.sqY : LANES[r.lane] + r.sqSide*P.sqOff) : (r.lc ? LANES[r.to] : r.x), pz, dt); if (pv < tgt) tgt = pv; }   /* build 160 */
+  var bst = b159() && rv159Boost(r, dt, lanes, yl, pz, vTop, tgt, tgtW);   /* build 159: the boosters */
+  var dv = tgt - r.v, down = lcDrNow ? Math.max(P.dec, vTop/1.15) : (b159() && r.bsW ? vTop/RV159.coast : P.dec);
+  r.brk = dv < -200;
+  if (bst) r.v = r.v > r.bsCap ? Math.max(r.bsCap, r.v - P.dec*dt) : Math.min(r.bsCap, r.v + (upA + RV159.bstK*vTop/r.bsD)*dt); else
+  r.v += Math.max(-down*dt, Math.min(upA*dt, dv));
+  r.speed = r.v;   /* your acceleration (no launch) */
+  r.z += r.v*dt;
+  /* contacts with traffic: in a squeeze = sparks; a yellow switcher cutting in = a bump; anything else = counted (a bug) */
+  var hc = null, i, c, d;
+  for (i = 0; i < cars.length; i++){ c = cars[i]; d = c.z - r.z;
+    if (d < HIT_FRONT && d > -HIT_BACK - (c.lx||0) && Math.abs(c.x - r.x) < CAR_W - 0.01){ hc = c; break; } }
+  if (hc){
+    if (r.spT > 0){ r.spkT -= dt; if (r.spkT <= 0){ r.spkT = 0.03; rv157Fx(r, 's', 2, hc.x > r.x ? 1 : -1); }
+      r.snT -= dt; if (r.snT <= 0){ r.snT = 0.09; blip(2200 + rvDR()*1800, 0.03, 'square', 0.025, rv157Pan(r.x)); }
+      if (hc !== r.lastHit) rv157Stat.sqHit++; }
+    else if (hc !== r.lastHit){
+      if (hc.weaver) rv157Stat.bumps++; else { rv157Stat.hitCar++; if (rv157Dbg) rv157Dbg.push({t:+r.t.toFixed(2), sinceLc:+(r.t-r.lcAt).toFixed(2), sinceSq:+(r.t-(r.sqEnd||-9)).toFixed(2), lc:r.lc, lcDr:r.lcDr, lx:hc.lx||0, d:Math.round(hc.z-r.z), dx:+(hc.x-r.x).toFixed(2), v:Math.round(r.v), cv:Math.round(hc.speed), lane:r.lane, to:r.to, ph:hc.phase||'', box:+r.boxRun.toFixed(2), sh:+(r.shT||0).toFixed(2)}); }
+      r.v *= P.bump; r.wob = 0.8; rv157Fx(r, 's', 8, hc.x > r.x ? 1 : -1);
+      blip(140, 0.16, 'sawtooth', 0.12, rv157Pan(r.x));
+    }
+  }
+  r.lastHit = hc;
+  /* you: the dino eats it; contact = the rear-tap price; passing it = a pass (once) */
+  var dz = r.z - pz, dzPrev = dz + (speed - r.v)*dt, lat = Math.abs(r.x - playerX);
+  var inBox = Math.min(dz, dzPrev) < HIT_FRONT && Math.max(dz, dzPrev) > -HIT_BACK;
+  if (dinoT > 0 && inBox && lat < DINO_HIT){ rv157Wreck(null, 'dino'); return; }
+  var slow = b160() && rv160Hurt(r, dt, vTop); /* build 160: hit and not back up to your speed yet */
+  var tch = inBox && lat < CAR_W - 0.01;       /* build 159: free to touch in the shield, until you're clear of it */
+  if (!tch) r.free = false; else if ((r.shT > 0 || slow) && b159() && !r.free){ r.free = true; rv157Stat.free159++; if (b160()) rv160Scrape(r); }
+  if (dinoT <= 0 && invT <= 0 && spinT <= 0 && tch && !r.free){ crash(true, 2); r.wob = 0.6; rv157Stat.hitYou++; }
+  if (dz >= 0) r.wasA = true;
+  if (!r.passed && dz < 0 && (r.wasA || !b159())){   /* build 159: landing behind you is not a pass */
+    r.passed = true; overtakes++; addScore(180*(1 + 0.2*(lap - 1))); blip(1200, 0.05, 'sine', 0.06);
+    if (dinoT <= 0 && spinT <= 0 && lat < NM_BAND && lat >= CAR_W - 0.01 && speed > vTop*0.45) rv157Nm(r, lat);
+  }
+  /* gone: past the briefcase line (it escaped), left far behind, or too long */
+  var vE = Math.max(speed, vTop*0.6);
+  if ((r.z > pz + vE*csh153Ahead(vE) && (!b159() || (rt >= RV159.noFade && !r.gm))) || rt > P.tmax){ r.ph = 'fade'; r.fade = 0; rv157Stat.fade++; }
+  else if (r.z < pz - (b160() ? RV160.lost : (b159() ? RV159.lost : P.lost))){ rv157 = null; rv157Stat.behind++; }
+}
+/* ---- end build 158 block ---- */
+/* ---------------------------------------------------------------
+   BUILD 159 - the rival up close (Carlos 12-21, claude/vapor-lane-build-159-plan.md; why: claude/vapor-lane-rival-audit-158.md)
+   1. THE THROW: the blast (bolt, overdrive or dino) throws it ahead at this lap's top speed + 3,000 units per hop,
+      so flat out it lands 3,000 further ahead of you than where its carrier blew up (slower = a bit more), never
+      past 6 carrier lengths because of the throw. It lands at YOUR speed. The landing spot is checked where and
+      when it will come down; no free spot = the carrier wrecks with no rival.
+   2. THE BOOSTERS: less than 2 lengths ahead of you, beside you or behind you: bursts of 0.2-0.4 s that add 15 % of
+      your top speed (at most its normal pace + 15 %), 0.25 s apart, with one yellow afterburner in the middle of its
+      back + a short whoosh. Not with a car close ahead, not while it brakes, not in a squeeze. After the 7 s too.
+      Between bursts the extra speed rolls off like lifting off the gas.
+   3. It is kept until 8,000 behind you (was 3,000), so it can come back past you.
+   4. The first hit: it keeps 70 % of its speed (was half); the 1 s shield stays.
+   5. Touching it while the lost pip blinks costs nothing (nor does a touch that began then and is still going).
+   6. Landing behind you is not a pass; it can't escape in its first second on the road, nor while it waits for you
+      (his 158 gap rule: a very far landing while you are slow used to be RIVAL! and gone).
+   Off switch: B159 = false = build 158 (behaviour and pixels). Needs B158.
+--------------------------------------------------------------- */
+var B159 = true;
+function b159(){ return B159 && B158; }
+var RV159 = { thr:3000, far:6, lost:8000, hit1:0.70, noFade:1.0, tries:[0, 1200, -900, 2400, -1800],
+  bstOn:2, bstK:0.15, bstLo:0.20, bstHi:0.40, bstGap:0.25, bstLook:1.0, coast:6.5, vol:0.30 };
+rv157Stat.bst159 = 0; rv157Stat.noLane159 = 0; rv157Stat.free159 = 0;   /* tests: bursts, wrecks with no free landing spot, free touches */
+/* where the blast throws it: [lane, its speed in the air], or null (no free spot) */
+function rv159Pick(c, zL){
+  var Q = RV159, H = RV157.hop, vT = maxSpeedFor(lap), pz = position + Z_CAR, vY = Math.min(vT, speed), g0 = zL - pz;
+  var cap = Math.max(g0, Q.far*LV_LEN.carrier), G = Math.min(cap, g0 + (vT + Q.thr/H - speed)*H);
+  var k0 = rv157LaneOf(c.x), ks = [k0], i, j, q;
+  for (i = 1; i < 4; i++){ if (k0 - i >= 0) ks.push(k0 - i); if (k0 + i < 4) ks.push(k0 + i); }
+  for (q = 0; q < Q.tries.length; q++){
+    var Gq = G + Q.tries[q]; if (Gq > cap + 1 || Gq < Math.min(g0, 1500)) continue;
+    for (i = 0; i < ks.length; i++){
+      var k = ks[i], ok = !(rv157LaneOf(playerX) === k && Gq < RV157.safeAhead + 600);
+      for (j = 0; ok && j < cars.length; j++){ var cc = cars[j]; if (cc === c || !rv157InLane(cc, k)) continue;
+        var d = (cc.z + cc.speed*H) - (pz + speed*H + Gq);   /* that car from it, at the moment it lands */
+        if (d > -RV157.land - (cc.lx||0) && d < RV157.land + Math.max(0, vY - cc.speed)*0.8) ok = false; }
+      if (ok) return [k, speed + (Gq - g0)/H];
+    }
+  }
+  rv157Stat.noLane159++; return null;
+}
+/* one step of the boosters: true while a burst pushes it. tgt = the speed it may do now, tgtW = the pace it wants */
+function rv159Boost(r, dt, lanes, yl, pz, vTop, tgt, tgtW){
+  var Q = RV159, cap = tgtW + Q.bstK*vTop, near = Infinity, i, on = false;
+  r.bsCap = cap; r.bsC = Math.max(0, (r.bsC || 0) - dt);
+  for (i = 0; i < lanes.length; i++){ var Bn = rv157Ahead(lanes[i], r.z); if (Bn[1]) near = Math.min(near, Bn[0]/Math.max(1, cap - Bn[1].speed)); }
+  if (rvYouAny160(lanes, yl) && pz > r.z - HIT_BACK) near = Math.min(near, (pz - r.z - HIT_FRONT)/Math.max(1, cap - speed));
+  if (b160() && r.pg < 1e8) near = Math.min(near, r.pg/Math.max(1, cap - speed));   /* build 160: you, on its real path */
+  var ok = near > Q.bstLook && !(r.spT > 0 && r.sqOn) && tgt >= tgtW - 1;
+  if (!(r.bsT > 0) && r.bsC <= 0 && ok && r.z + r.v*dt - pz < Q.bstOn*LV_LEN.carrier){   /* you have moved this frame, it has not yet */
+    r.bsD = Q.bstLo + rvR()*(Q.bstHi - Q.bstLo); r.bsT = r.bsD; r.bsC = r.bsD + Q.bstGap; rv157Stat.bst159++;
+    rv159Whoosh(r, r.bsD);
+  }
+  if (r.bsT > 0){ r.bsT -= dt; if (ok) on = true; else r.bsT = 0; }
+  if (on) r.bsW = tgtW;                        /* the pace the burst was added to: its extra speed rolls off, a real slow-down still brakes */
+  else if (r.bsW && (r.v <= tgt || tgt < tgtW - 1 || tgtW < r.bsW - 1)) r.bsW = 0;
+  r.flm = on ? Math.min(1, (r.flm || 0) + dt/0.05) : Math.max(0, (r.flm || 0) - dt/0.10);
+  return on;
+}
+/* the burst's sound: a short breath of air (the effects bus), softer from behind you */
+function rv159Whoosh(r, dur){
+  if (!A || muted || !A.noise) return;
+  try{
+    var c = A.ctx, t = c.currentTime + 0.005, D = dur + 0.12, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), out = A.master;
+    if (c.createStereoPanner){ out = c.createStereoPanner(); out.pan.value = rv157Pan(r.x); out.connect(A.master); }
+    s.buffer = A.noise; f.type = 'bandpass'; f.Q.value = 0.9;
+    f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(1500, t + dur*0.6); f.frequency.exponentialRampToValueAtTime(520, t + D);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime((b160() ? RV160.vol : RV159.vol)*(r.z < position + Z_CAR ? 0.6 : 1), t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
+    s.connect(f); f.connect(g); g.connect(out); s.onended = function(){ try{ g.disconnect(); if (out !== A.master) out.disconnect(); }catch(_){} };
+    s.start(t, rvDR()*0.8); s.stop(t + D + 0.03);
+  }catch(e){}
+}
+/* one yellow afterburner in the middle of its back (inside rv157Draw's transform: 0 = the ground, up = minus) */
+function rv159Flame(r, w, a){
+  var t = r.t, k = 0.85 + 0.12*Math.sin(t*61) + 0.08*Math.sin(t*97 + 1), y = -w*0.17, R = w*0.12, L = w*0.62*k*(0.4 + 0.6*r.flm), g, h = w*0.62*k;
+  ctx.save(); ctx.globalAlpha = a*r.flm; ctx.globalCompositeOperation = 'lighter';
+  g = ctx.createRadialGradient(0, y, 0, 0, y, h); g.addColorStop(0, 'rgba(255,220,60,.75)'); g.addColorStop(0.5, 'rgba(255,170,30,.22)'); g.addColorStop(1, 'rgba(255,140,20,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, y, h, 0, Math.PI*2); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  g = ctx.createLinearGradient(0, y - R, 0, y + L); g.addColorStop(0, '#fffbe0'); g.addColorStop(0.25, '#ffe85a'); g.addColorStop(0.6, 'rgba(255,196,30,.85)'); g.addColorStop(1, 'rgba(255,140,20,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-R*1.25, y); ctx.quadraticCurveTo(-R*1.5, y + L*0.45, 0, y + L); ctx.quadraticCurveTo(R*1.5, y + L*0.45, R*1.25, y); ctx.quadraticCurveTo(0, y - R*1.3, -R*1.25, y); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0, y + R*0.2, R*0.62, R*0.8, 0, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+/* ---- end build 159 block ---- */
+/* ---------------------------------------------------------------
+   BUILD 160 - Carlos's 159 rival playtest (12-22, claude/vapor-lane-build-160.md)
+   1. Three hits (was 2): three pips over it; the pip it has just lost blinks in the shield (the older ones stay dark).
+      The dino still eats it whole.
+   2. A hit that leaves it running halves its speed (159: it kept 70 %), so you often pass it and it comes back.
+      Claude's call with it: touching it costs nothing until it is back up to your speed (159: only while the pip
+      blinks, 1 s; at half speed it needs up to 2.2 s), and a free touch throws sparks.
+   3. 11 s at your top speed (was 7; his 158 gap rule runs as long), then +10 % as before.
+   4. Kept until RV160.lost behind you (159: 8,000): at half speed 1 in 9 was lost for good with you flat out.
+   5. THE LEAN: it tilts like your car now (drawPlayer: right = the left side dips; 157 - 159 had it mirrored), eased
+      in and out instead of snapping. Your own steering + bend lean, at least 157's 8 degrees in a drift.
+   6. THE DRIFT SHOWS: thick smoke off both rear tyres, streaming back along the road, + sparks off the corner that
+      dips; near and far sizes have a floor in pixels so it still reads 6 lengths away.
+   7. The booster's whoosh 15 % louder.
+   Off switch: B160 = false = build 159 (behaviour and pixels). Needs B159.
+--------------------------------------------------------------- */
+var B160 = true;
+function b160(){ return B160 && b159(); }
+var RV160 = { hp:3, hit1:0.50, A:11, lost:12000, vol:0.345, hurtMax:4, hurtOk:0.97,
+  lean:0.07, bend:92, ease:11, smT:0.05, smN:2, spT:0.022, back:2200, side:0.40, pxW:20, fxMax:60, youW:0.28, pathW:0.27, sideFar:6000, sqYou:0.75, sqYouX:0.29, xMax:0.90 };
+rv157Stat.hurtFree160 = 0; rv157Stat.sqYou160 = 0;   /* tests */
+function rvHp160(){ return b160() ? RV160.hp : RV157.hp; }
+function rvA160(){ return b160() ? RV160.A : RV158.A; }
+/* where YOU are for it: any lane your car reaches into (157 - 159: only the nearest lane, so it could clip you when you
+   sit between two lanes, and a squeeze never braked for you: it could drive through you from behind) */
+function rvYou160(k){ return b160() ? Math.abs(LANES[k] - playerX) < RV160.youW : rv157LaneOf(playerX) === k; }
+function rvYouAny160(a, yl){ if (!b160()) return a.indexOf(yl) >= 0; for (var i = 0; i < a.length; i++) if (rvYou160(a[i])) return true; return false; }
+/* you ahead on its path (its x now .. where it steers to): r.pg = the true gap (you have moved this frame, it has not),
+   and the most it may do now (Infinity = free) */
+function rv160Path(r, tx, pz, dt){
+  var lo = Math.min(r.x, tx) - RV160.pathW, hi = Math.max(r.x, tx) + RV160.pathW, g = pz - r.z - r.v*dt - HIT_FRONT;
+  r.pg = Infinity;
+  if (playerX < lo || playerX > hi || g < -HIT_FRONT - HIT_BACK) return Infinity;
+  r.pg = g; var c = Math.max(0, r.v - speed);
+  return g < 400 + c*c/(2*7000) ? speed*(g < 200 ? 0.96 : 1) : Infinity;
+}
+/* stuck behind YOU: after 0.75 s it squeezes past along your side (sparks off a car beside you), like it does with traffic.
+   Sets its line (r.sqY) and which two lanes it may come back into; false = no room on the road either side */
+function rv160SqYou(r){
+  var Q = RV160, b = 0, bs = -1, s, x, i, c, n;
+  for (s = -1; s <= 1; s += 2){ x = playerX + s*Q.sqYouX; if (Math.abs(x) > Q.xMax) continue;
+    n = 10 - Math.abs(x - r.x);                /* the near side, unless that one is full of cars */
+    for (i = 0; i < cars.length; i++){ c = cars[i]; if (Math.abs(c.x - x) < CAR_W && c.z > r.z - 1200 - (c.lx||0) && c.z < r.z + 5000) n -= 3; }
+    if (n > bs){ bs = n; b = s; } }
+  if (!b) return false;
+  r.sqY = playerX + b*Q.sqYouX; r.lane = rv157LaneOf(r.sqY); r.to = r.lane; r.sqSide = r.sqY >= LANES[r.lane] ? 1 : -1;
+  if (r.lane + r.sqSide < 0 || r.lane + r.sqSide > 3) r.sqSide = -r.sqSide;
+  return true;
+}
+/* after a hit it is slow: free to touch until it is back up to your speed */
+function rv160Hurt(r, dt, vTop){
+  if (!(r.hurt > 0)) return false;
+  r.hurt -= dt;
+  if (!(r.shT > 0) && r.v >= Math.min(speed, vTop)*RV160.hurtOk) r.hurt = 0;
+  return r.hurt > 0;
+}
+/* a free touch: sparks between you, a soft scrape (no price) */
+function rv160Scrape(r){
+  rv157Stat.hurtFree160++; r.wob = Math.max(r.wob, 0.5); rv157Fx(r, 's', 12, playerX > r.x ? 1 : -1); shake = Math.max(shake, 2);
+  blip(230, 0.10, 'sawtooth', 0.07, rv157Pan(r.x)); blip(1700, 0.05, 'square', 0.03, rv157Pan(r.x));
+}
+/* the drift's smoke + sparks, from the rear tyres (r.ds = 1: drifting right, its left corner dips) */
+function rv160Drift(r, dt){
+  var Q = RV160, i, s;
+  r.smT -= dt; r.spkD = (r.spkD || 0) - dt;
+  while (r.smT <= 0){ r.smT += Q.smT;
+    for (i = 0; i < Q.smN && r.fx.length < Q.fxMax; i++){ s = i ? 1 : -1;
+      r.fx.push({k:'d', xo:s*CAR_W*Q.side + (rvDR() - 0.5)*0.03, h:0.02, vx:-r.ds*(0.10 + rvDR()*0.25) + s*0.25, vh:0.15 + rvDR()*0.35,
+        zo:-40 - rvDR()*90, vz:Q.back*(0.75 + rvDR()*0.5), t:0, life:0.42 + rvDR()*0.22, big:(s === -r.ds ? 1.2 : 0.9)}); } }
+  while (r.spkD <= 0){ r.spkD += Q.spT; if (r.fx.length >= Q.fxMax) continue;
+    r.fx.push({k:'e', xo:-r.ds*CAR_W*0.47, h:0.05, vx:-r.ds*(0.4 + rvDR()*1.8), vh:0.6 + rvDR()*2.6, zo:-30, vz:Q.back*(0.3 + rvDR()*0.5), t:0,
+      life:0.18 + rvDR()*0.20, c:rvDR() < 0.5 ? '#ffd23f' : '#ff8a1f'}); }
+}
+/* its lean, like yours in drawPlayer(): right = counter-clockwise */
+function rv160Lean(r, dt, sl){
+  var Q = RV160, t = -clamp(r.sv || 0, -1.6, 1.6)*Q.lean - sl*Q.bend;
+  if (r.dr) t = r.ds > 0 ? Math.min(t, -RV157.tilt) : Math.max(t, RV157.tilt);
+  r.ln = (r.ln || 0) + (t - (r.ln || 0))*Math.min(1, dt*Q.ease);
+}
+/* the drift's puffs are one soft sprite, painted once, drawn BEHIND the car (it stays readable); the sparks go in front.
+   Sizes: u = a car's width there, never under RV160.pxW pixels, so it still shows 6 lengths away */
+var rvPuffS160 = null;
+function rvPuff160(){
+  if (rvPuffS160) return rvPuffS160;
+  try{
+    var c = offCv(null, 64, 64), g = c.getContext('2d'), B = [[32,34,24,.55],[22,38,16,.45],[43,37,17,.45],[28,24,15,.40],[39,23,13,.38]], i, q;
+    for (i = 0; i < B.length; i++){ q = g.createRadialGradient(B[i][0], B[i][1], 0, B[i][0], B[i][1], B[i][2]);
+      q.addColorStop(0, 'rgba(238,232,255,' + B[i][3] + ')'); q.addColorStop(0.55, 'rgba(206,196,240,' + (B[i][3]*0.6).toFixed(2) + ')'); q.addColorStop(1, 'rgba(170,150,225,0)');
+      g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+    rvPuffS160 = c;
+  }catch(_){ rvPuffS160 = null; }
+  return rvPuffS160;
+}
+function rv160FxDraw(r, zRel, a, k){          /* k 'd' = the smoke (before the car), 'e' = the sparks (after it) */
+  var i, f, fq, z, p, fx, fy, u, R, s = k === 'd' ? rvPuff160() : null;
+  if (k === 'd' && !s) return;
+  for (i = 0; i < r.fx.length; i++){ f = r.fx[i]; if (f.k !== k) continue;
+    z = zRel + f.zo; if (z < 330) continue;      /* past your nose: gone */
+    fq = f.t/f.life; p = projTo(PJ_CAR, z); u = CAR_W*p.ppu;
+    fx = W/2 + p.ppu*(bend(z) + r.x + f.xo - playerX); fy = p.y - f.h*u; u = Math.max(u, RV160.pxW);
+    if (k === 'd'){ R = u*(0.20 + 0.40*fq)*f.big;
+      ctx.globalAlpha = a*0.85*Math.min(1, f.t/0.04)*(1 - fq)*Math.min(1, (z - 330)/900); ctx.drawImage(s, fx - R, fy - R*1.25, R*2, R*2); }
+    else { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a*(1 - fq*0.7); ctx.strokeStyle = fq < 0.3 ? '#fff6c8' : f.c; ctx.lineWidth = Math.max(1.6, u*0.05);
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx - f.vx*u*0.22, fy + f.vh*u*0.07); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } }
+  ctx.globalAlpha = a;
+}
+/* ---- end build 160 block ---- */
+/* ---------------------------------------------------------------
+   BUILD 161 - TRAFFIC YOU CAN TELL FROM THE BILLS (Carlos's picks 12-22, claude/vapor-lane-traffic-3d-brainstorm.md)
+   1. BILLS (pick D): 20 % smaller, and a bill hops over a car driving through it (or just past it), back down after.
+      Looks only: where and when you pick it up is unchanged.
+   2. REGULAR CARS (pick B, his 25 %): 25 % taller, still flat (his words: 3D ones would take away from the specials).
+   3. TRUCKS + TANKERS (pick B): short 3D, 485 units = today's hit box, so nothing about the driving changes; 20 % taller
+      (his follow-up the same day, 161 replaced in place).
+   4. THE YELLOW CARS (checker cab, mini cab, works pickup, stripe racer): 3D too (his 12-22 idea), 25 % taller.
+   5. The mint cars are pale lilac (mint was nearly the $100 bill's teal).
+   Drawing only: lanes, speeds, spawns, hit boxes and every random stream stay 160's. The 3D bodies use the limo's
+   perspective helpers (138 / 139), one side per body (they are short: no slices); the back faces are 114's, at the back.
+   Not touched: rivals (your garage car's own drawing), hover cars get the 25 % only, HOW IT WORKS' truck icon.
+   B161 false = 160's pixels.
+--------------------------------------------------------------- */
+var B161 = true;
+var TV161 = { tall:1.25, truckK:1.20, truckL:485, carL:460, billK:0.80, minW:11, near:24,
+  hopUp:900, hopHold:1500, hopDown:900, hopLat:0.34, hopLow:0.12, mint:'#3dffc0', lilac:'#c9b8ff' };
+var tv3B = 0, tvTY = 1;                      /* while a 3D body's back face is painted: 1 = no cabin / sign on it; the height stretch */
+/* side = darker plane, top = lit plane; [0] VAPOR + HAUNTED, [1] ALIEN PLAINS (raw values that come out alike through its grade) */
+var TV161_C = [
+  {side:'#3a3f52', rib:'#4d536b', roof:'#6d7388', seam:'#555a70', glass:'#141a30', shine:'rgba(190,225,255,.35)', hub:'#5a6076', under:'#07040d', yS:'#9c7f22', yT:'#ffd23f', yR:'#e0b62f', ink:'#0c0810',
+   tank:['#ffffff','#aab0c6','#3a3e52'], cat:'#5a5e70'},
+  {side:'#3a3f52', rib:'#4d536b', roof:'#6d7388', seam:'#555a70', glass:'#262010', shine:'rgba(200,190,170,.35)', hub:'#5a6076', under:'#07040d', yS:'#3c5676', yT:'#6b94ce', yR:'#5a80b4', ink:'#0c0810',
+   tank:['#6a6296','#3a3260','#171026'], cat:'#5a5e70'}];
+var TV161_PUMP = ['#ffb75a','#e8680f','#7c2f06'];
+/* the yellow cars: k0 body top, k1 roof, cabin from / roof from / roof to / cabin to (shares of the length), inset at the base / roof */
+var TV161_B = {
+  cab:    {k0:0.40, k1:0.60, c:[0.12,0.24,0.62,0.76], i0:0.08, i1:0.17},
+  minicab:{k0:0.44, k1:0.66, c:[0.00,0.10,0.66,0.82], i0:0.05, i1:0.12},
+  works:  {k0:0.42, k1:0.70, c:[0.42,0.46,0.70,0.82], i0:0.07, i1:0.12},
+  racer:  {k0:0.34, k1:0.50, c:[0.14,0.30,0.58,0.78], i0:0.13, i1:0.24} };
+function tvTrkH(){ return 0.66*TV_TRUCK_H*(B161 ? TV161.truckK : 1); }   /* a truck's / tanker's height, everywhere */
+function tv161K(vt){ return (B161 && (TV161_B[vt] || TV_REG.indexOf(vt) >= 0)) ? TV161.tall*tv162Suv(vt) : 1; }   /* how much taller */
+function tv161L(c){ if (!B161 || !TV_MODE || (c.lx && !c.tk)) return 0; var v = c.vt; return (v === 'box' || v === 'tank') ? TV161.truckL : (TV161_B[v] ? TV161.carL : 0); }
+function tv161Col(col){ return B161 && col === TV161.mint ? TV161.lilac : col; }
+
+/* ---- 1. the bills' hop: how high (car widths) a bill at b sits right now ---- */
+function bill161Hop(b){
+  var Q = TV161, h = 0, i, c, d, L, dx, u, n = cars.length;
+  for (i = 0; i <= n; i++){
+    if (i < n) c = cars[i]; else { c = rv157; if (!c || c.ph === 'hop') break; }
+    dx = Math.abs(c.x - b.x); if (dx > Q.hopLat) continue;
+    L = c.lx ? c.len : (tv161L(c) || HIT_BACK); d = b.z - c.z;
+    if (d < -Q.hopHold - Q.hopDown || d > L + Q.hopUp) continue;
+    u = d > L ? 1 - (d - L)/Q.hopUp : (d < -Q.hopHold ? 1 + (d + Q.hopHold)/Q.hopDown : 1);
+    u = u*u*(3 - 2*u)*Math.min(1, (Q.hopLat - dx)/0.10);
+    u *= (c.vt === 'carrier' ? (B164 ? 1.57 : 1.30) : c.vt === 'limo' ? 0.60 : c.vt === 'ice' ? 1.02 : tvHeight(c.vt))*tv162KY(c.vt) - Q.hopLow;
+    if (u > h) h = u;
+  }
+  if (b.fl && h > 0) h *= clamp((b.ft/b.fT - 0.6)/0.4, 0, 1);   /* still flying: it settles onto the roof as it lands */
+  return h;
+}
+
+/* ---- 3 + 4. the 3D bodies ---- */
+var tv161P = {ppu:0, y:0};
+function tv161Side(c, zb, L){                /* the side that faces you: -1 left, 1 right, 0 none */
+  var z1 = Math.max(LV_NEAR, zb), z2 = zb + L, h = CAR_W*0.5, k1, k2, X1, X2;
+  projTo(tv161P, z1); k1 = tv161P.ppu; X1 = bend(z1) + c.x - playerX;
+  projTo(tv161P, z2); k2 = tv161P.ppu; X2 = bend(z2) + c.x - playerX;
+  return k1*(X1 - h) - k2*(X2 - h) > 0.01 ? -1 : (k2*(X2 + h) - k1*(X1 + h) > 0.01 ? 1 : 0);
+}
+function tv161Top(c, zb, L, py, w, hk){       /* how high the body reaches on screen (car widths over the back's base): the turn arrows go above its roof */
+  var B = TV161_B[c.vt], f = B ? B.c[2] : 0.70, k = B ? B.k1*TV161.tall : hk; lvPt(zb + f*L, c.x, k, lvA); return Math.max(hk, (py - lvA.y)/w);
+}
+function tv161F(ok, col){ if (ok){ ctx.fillStyle = col; ctx.fill(); } }
+function tv161Q(zb, L, p, col){              /* a free polygon: [share of the length, road x, height] x n */
+  var i, z; ctx.beginPath();
+  for (i = 0; i < p.length; i += 3){ z = Math.max(LV_NEAR, zb + p[i]*L); lvPt(z, p[i+1], p[i+2], lvA); if (i) ctx.lineTo(lvA.x, lvA.y); else ctx.moveTo(lvA.x, lvA.y); }
+  ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+}
+function tv161Body(c, zb, L){                /* everything but the back face; drawTraffic() draws that right after it */
+  var zs = Math.max(zb, LV_NEAR), w, a, x, Z = tvZ(), s, near, pi = lvPi();
+  projTo(tv161P, zs); w = CAR_W*tv161P.ppu; if (w < TV161.minW) return;
+  x = W/2 + tv161P.ppu*(bend(zs) + c.x - playerX);
+  projTo(lvP, zb + L); var xf = W/2 + lvP.ppu*(bend(zb + L) + c.x - playerX);
+  if (Math.max(x, xf) < -w || Math.min(x, xf) > W + w) return;
+  a = 1 - fogAt(zs); near = w >= TV161.near; s = tv161Side(c, zb, L);
+  tvNow = performance.now(); lvW0 = 0; lvW1 = 1; lvN = 3;
+  if (TV161_B[c.vt] && near) lvPool(zb + L + 160, c.x, LV_PAL[pi].head, pi, a*0.40, 0.70, 0.16);   /* its headlights on the road */
+  ctx.globalAlpha = a*0.32; tv161F(lvTop(zb, L, c.x - CAR_W*0.56, c.x + CAR_W*0.56, -0.03, 1.03, 0, 2), '#000');
+  ctx.globalAlpha = a;
+  if (c.vt === 'box' || c.vt === 'tank') tv161Truck(c, zb, L, s, near, Z, TV161_C[pi]);
+  else tv161Car(c, zb, L, s, near, Z, TV161_C[pi], a);
+  ctx.globalAlpha = 1;
+}
+function tv161Truck(c, zb, L, s, near, Z, C){
+  var CW = CAR_W, F = 0.70, H = tvTrkH(), Q = TV161.truckK, xo = c.x + s*CW*0.5, xc = c.x + s*CW*0.47, tank = c.vt === 'tank', zid = tvZid(), hw = zid === 'haunted', al = zid === 'vapor-edit', i, f;
+  tv161F(lvTop(zb, L, c.x - CW*0.47, c.x + CW*0.47, F + 0.03, 0.99, 0.86*Q, 1), C.yT);                    /* the cab up front */
+  if (s){ tv161F(lvPath(zb, L, xc, F + 0.03, 0.99, 0.12, 0.86*Q, 1), C.yS); tv161F(lvPath(zb, L, xc, F + 0.09, 0.95, 0.50*Q, 0.80*Q, 1), C.glass);
+    if (near) tv161F(lvPath(zb, L, xc, F + 0.11, 0.80, 0.68*Q, 0.79*Q, 1), C.shine);
+    tv161F(lvPath(zb, L, xo, 0.02, F, 0.11, tank ? 0.28 : 0.25, 1), C.under); }                         /* the chassis */
+  if (!tank){
+    if (s){                                  /* a corrugated side between yellow rails and posts */
+      tv161F(lvPath(zb, L, xo, 0, F, 0.25, H, 2), C.side);
+      if (near){ ctx.beginPath(); for (i = 0; i < 7; i++){ f = 0.04 + i*(F - 0.07)/7; lvPath(zb, L, xo, f, f + (F - 0.07)/14, 0.29, H - 0.05, 1, 1); } ctx.fillStyle = C.rib; ctx.fill(); }
+      ctx.beginPath(); lvPath(zb, L, xo, 0, F, H - 0.075, H, 1, 1); lvPath(zb, L, xo, 0, F, 0.25, 0.285, 1, 1); lvPath(zb, L, xo, 0, 0.035, 0.25, H, 1, 1); lvPath(zb, L, xo, F - 0.035, F, 0.25, H, 1, 1);
+      ctx.fillStyle = C.yS; ctx.fill();
+    }
+    tv161F(lvTop(zb, L, c.x - CW*0.5, c.x + CW*0.5, 0, F, H, 1), C.roof);
+    ctx.beginPath(); lvTop(zb, L, c.x - CW*0.5, c.x - CW*0.43, 0, F, H + 0.002, 1, 1); lvTop(zb, L, c.x + CW*0.43, c.x + CW*0.5, 0, F, H + 0.002, 1, 1); ctx.fillStyle = C.yT; ctx.fill();
+    if (near){ ctx.beginPath(); lvTop(zb, L, c.x - CW*0.43, c.x + CW*0.43, F*0.32, F*0.36, H + 0.003, 1, 1); lvTop(zb, L, c.x - CW*0.43, c.x + CW*0.43, F*0.66, F*0.70, H + 0.003, 1, 1); ctx.fillStyle = C.seam; ctx.fill(); }
+  } else {                                   /* the tank: its round section swept forward, three bands, the catwalk */
+    var cy = 0.25 + (H - 0.25)*0.50, ry = (H - 0.25)*0.52, rx = 0.49, n = near ? 4 : 2, col = hw ? TV161_PUMP : C.tank, g, j;
+    if (B162) tv162Tank(c, zb, L, s, near, H, F, C);   /* build 162: a real cylinder */
+    else for (i = n - 1; i >= 0; i--){
+      if (zb + F*(i + 1)/n*L < LV_NEAR + 20) break;
+      lvPt(Math.max(LV_NEAR, zb + F*i/n*L), c.x, cy, lvA); lvPt(zb + F*(i + 1)/n*L, c.x, cy, lvB);
+      g = ctx.createLinearGradient(0, lvA.y - ry*lvA.s, 0, lvA.y + ry*lvA.s); g.addColorStop(0, col[0]); g.addColorStop(0.28, col[0]); g.addColorStop(0.55, col[1]); g.addColorStop(1, col[2]);
+      ctx.beginPath(); ctx.moveTo(lvB.x - rx*lvB.s, lvB.y + ry*0.6*lvB.s); tv161Arc(lvB, rx, ry, 1); ctx.lineTo(lvB.x + rx*lvB.s, lvB.y + ry*0.6*lvB.s);
+      ctx.lineTo(lvA.x + rx*lvA.s, lvA.y + ry*0.6*lvA.s); tv161Arc(lvA, rx, ry, -1); ctx.lineTo(lvA.x - rx*lvA.s, lvA.y + ry*0.6*lvA.s); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+      if (near && i !== 1){ ctx.beginPath(); tv161Arc(i === 0 ? lvA : lvB, rx, ry, 1); ctx.lineWidth = Math.max(1.2, lvA.s*0.05); ctx.strokeStyle = hw ? '#5a2404' : Z.y; ctx.stroke(); }
+    }
+    if (al && s) tv161F(lvPath(zb, L, xo, 0.04, F - 0.04, cy - 0.12, cy - 0.03, 1), Z.slime);          /* the slime's sight glass */
+    if (near) tv161F(lvTop(zb, L, c.x - CW*0.07, c.x + CW*0.07, 0.02, F - 0.03, cy + ry + 0.005, 1), hw ? '#3d6b1e' : C.cat);
+  }
+  if (s && near){ lvWheel(zb, L, xo, 0.14, 0.13, C.hub); lvWheel(zb, L, xo, 0.36, 0.13, C.hub); lvWheel(zb, L, xc, 0.86, 0.13, C.hub); }
+}
+function tv161Arc(o, rx, ry, dir){ for (var q = 0; q <= 8; q++){ var k = (dir > 0 ? q : 8 - q)*Math.PI/8; ctx.lineTo(o.x - rx*o.s*Math.cos(k), o.y - ry*o.s*Math.sin(k)); } }
+function tv161Car(c, zb, L, s, near, Z, C, a){
+  var B = TV161_B[c.vt], T = TV161.tall, CW = CAR_W, k0 = B.k0*T, k1 = B.k1*T, f = B.c, xo = c.x + s*CW*0.5, b = CW*(0.5 - B.i0), t = CW*(0.5 - B.i1), i, q;
+  var racer = c.vt === 'racer', works = c.vt === 'works';
+  tv161F(lvTop(zb, L, c.x - CW*0.5, c.x + CW*0.5, 0, 1, k0, 2), C.yT);                                  /* bonnet + boot */
+  if (works) tv161F(lvTop(zb, L, c.x - CW*0.42, c.x + CW*0.42, 0.03, f[0] - 0.02, k0 + 0.001, 1), C.under);   /* the bed */
+  if (racer){ ctx.beginPath(); lvTop(zb, L, c.x - CW*0.13, c.x - CW*0.055, 0, 1, k0 + 0.001, 2, 1); lvTop(zb, L, c.x + CW*0.055, c.x + CW*0.13, 0, 1, k0 + 0.001, 2, 1); ctx.fillStyle = C.ink; ctx.fill(); }
+  if (s){
+    tv161F(lvPath(zb, L, xo, 0, 1, 0.09, k0, 2), C.yS);
+    if (near){
+      if (c.vt === 'cab'){ ctx.beginPath(); for (i = 0; i < 10; i++) for (q = 0; q < 2; q++) if ((i + q)%2) lvPath(zb, L, xo, 0.02 + i*0.096, 0.02 + (i + 1)*0.096, 0.23 + q*0.05, 0.28 + q*0.05, 1, 1); ctx.fillStyle = C.ink; ctx.fill(); }   /* the checks run on along the side */
+      else if (c.vt === 'minicab') tv161F(lvPath(zb, L, xo, 0, 1, 0.33*T - 0.02, 0.33*T + 0.02, 1), C.ink);
+      tv161F(lvPath(zb, L, xo, 0, 1, k0 - 0.03, k0, 1), C.yT);                                          /* the lit shoulder line */
+      tv161F(lvPath(zb, L, xo, 0.965, 1, 0.24, 0.36, 1), LV_PAL[lvPi()].head);                          /* the headlight's corner */
+      lvWheel(zb, L, xo, 0.20, 0.135, C.hub); lvWheel(zb, L, xo, 0.80, 0.135, C.hub);
+    }
+    var xb = c.x + s*b, xt = c.x + s*t;      /* the cabin's side: a yellow frame, dark glass, a door post */
+    tv161Q(zb, L, [f[0], xb, k0, f[1], xt, k1, f[2], xt, k1, f[3], xb, k0], C.yS);
+    var g0 = k0 + (k1 - k0)*0.14, g1 = k1 - (k1 - k0)*0.16, u = f[1] - f[0], v = f[3] - f[2];
+    tv161Q(zb, L, [f[0] + u*0.45 + 0.02, xb, g0, f[1] + 0.03, xt, g1, f[2] - 0.02, xt, g1, f[3] - v*0.35 - 0.02, xb, g0], C.glass);
+    if (near){ q = (f[1] + f[2])/2; tv161Q(zb, L, [q - 0.02, xb, g0, q - 0.02, xt, g1, q + 0.02, xt, g1, q + 0.02, xb, g0], C.yS); }
+  }
+  tv161Q(zb, L, [f[1], c.x - t, k1, f[2], c.x - t, k1, f[2], c.x + t, k1, f[1], c.x + t, k1], C.yR);   /* the roof */
+  if (racer) tv161Q(zb, L, [f[1], c.x - CW*0.10, k1 + 0.001, f[2], c.x - CW*0.10, k1 + 0.001, f[2], c.x + CW*0.10, k1 + 0.001, f[1], c.x + CW*0.10, k1 + 0.001], C.ink);
+  tv161Q(zb, L, [f[0], c.x - b, k0, f[1], c.x - t, k1, f[1], c.x + t, k1, f[0], c.x + b, k0], C.yR);   /* the rear pane: frame, then glass */
+  var r0 = 0.14, r1 = 0.86, ff = f[1] - f[0], kk = k1 - k0, w0 = b + (t - b)*r0 - CW*0.05, w1 = b + (t - b)*r1 - CW*0.05;
+  tv161Q(zb, L, [f[0] + ff*r0, c.x - w0, k0 + kk*r0, f[0] + ff*r1, c.x - w1, k0 + kk*r1, f[0] + ff*r1, c.x + w1, k0 + kk*r1, f[0] + ff*r0, c.x + w0, k0 + kk*r0], C.glass);
+  /* what stands on the roof: the TAXI sign, the works' beacon */
+  if (c.vt === 'cab' || c.vt === 'minicab' || works){
+    var zt = zb + (f[1] + (f[2] - f[1])*0.35)*L; if (zt < LV_NEAR) return;
+    lvPt(zt, c.x, k1, lvA); ctx.save(); ctx.translate(lvA.x, lvA.y); ctx.scale(lvA.s, lvA.s); tvW = lvA.s; tvDet = lvA.s >= 22;
+    if (works){ var on = (Math.floor(tvNow/180)%2) === 0; tvRect(-0.30, -0.050, 0.60, 0.050, '#2a2010');
+      tvGlowRect(on ? -0.28 : 0.04, -0.045, 0.24, 0.038, on ? Z.a : Z.al, 0.5); tvRect(on ? 0.04 : -0.28, -0.045, 0.24, 0.038, 'rgba(120,90,20,.8)'); }
+    else { tvRect(-0.10, -0.02, 0.20, 0.02, C.ink); tvSign(-0.105, 'TAXI'); }
+    ctx.restore();
+  }
+}
+/* ---- end build 161 block ---- */
+/* ---------------------------------------------------------------
+   BUILD 162 - TALLER SPECIALS, A SHORTER SUV, SOLID TRUCKS, A CLEANER TANKER (Carlos's 161 notes, 12-22)
+   1. The limo and the ice-cream truck are 20 % taller, the car carrier 10 % (drawing: lvKY stretches every height of
+      the long bodies; wheels, the roof topper and the carrier's loaded cars keep their own proportions).
+      The limo's cabin now reaches its back window (138 left a gap the road showed through).
+   2. The SUV is 15 % shorter than in 161 (1.00 -> 0.85 car widths).
+   3. BOX TRUCKS + TANKERS ARE SOLID ALONG THEIR WHOLE 3D BODY, like the limo: c.lx = 270 more units ahead of the 215 a
+      regular car has. In 161 only the back 215 of the drawn 485 were solid. Same rules as the limo's: the pass and the near
+      miss count when you clear its front, the front 75 % of its side is the sideswipe (no penalty), the rival, the wreck
+      parts and the bills use the whole body. c.tk = 1 marks them: they still change lanes, the spawner, the queue behind a
+      long one and the giant hand treat them as in 161, so the traffic itself is 161's.
+      The yellow cars have the same gap (460 drawn, 215 solid): TV162.cars = true makes them solid too (his call).
+   4. THE TANKER: the tank is a real cylinder from either side (each piece = the outline around its two round ends, drawn far
+      to near, so nothing hidden shows): steel ribs that wrap all the way round, a reflection, a yellow rail along the frame.
+      161's bands were half circles that stopped in the middle of the side.
+   B162 false = 161.
+--------------------------------------------------------------- */
+var B162 = true;
+var TV162 = { ky:{limo:1.20, ice:1.20, carrier:1.10}, suv:0.85, cars:false };
+var lvKY = 1;                                 /* the height stretch of the long body being drawn */
+function tv162KY(vt){ return (B162 && TV162.ky[vt]) || 1; }
+function tv162Suv(vt){ return (B162 && vt === 'suv') ? TV162.suv : 1; }
+function tv162Long(c){                        /* tvAssign(): the 3D body is solid from end to end */
+  if (!B162 || !B161) return;
+  var L = (c.vt === 'box' || c.vt === 'tank') ? TV161.truckL : (TV162.cars && TV161_B[c.vt] ? TV161.carL : 0);
+  if (L > HIT_BACK){ c.len = L; c.lx = L - HIT_BACK; c.tk = 1; }
+}
+/* the tank's colours: shell top / middle / bottom, rib light / dark, the reflection; [0] VAPOR, [1] ALIEN PLAINS (raw), [2] HAUNTED */
+var TV162_C = [
+  {sh:['#8d93a8','#f6f8ff','#b4bacf','#5b6076','#262939'], rb:['#5a6078','#c3c8d8','#747a92','#393d50','#181a26'], sp:'rgba(255,255,255,.55)'},
+  {sh:['#3a3358','#6f689c','#3d3562','#221a36','#120c20'], rb:['#2a2444','#564f7e','#2c2648','#181228','#0c0816'], sp:'rgba(190,180,230,.40)'},
+  {sh:['#c4610f','#ffb75a','#e8680f','#a8430a','#5a2204'], rb:['#8a3c08','#d9822c','#a84a0a','#6e2c06','#3a1602'], sp:'rgba(255,226,170,.50)'}];
+var TV162_ST = [0, 0.16, 0.48, 0.76, 1];
+function tv162Hull(A, B, rx, ry){             /* the outline around the tank's round section at A (near) and at B (far) */
+  var ra = rx*A.s, rb = rx*B.s, q = ry/rx, dx = B.x - A.x, dy = (B.y - A.y)/q, d = Math.sqrt(dx*dx + dy*dy), dr = ra - rb;
+  ctx.beginPath();
+  if (d <= Math.abs(dr) + 0.01){ var o = dr >= 0 ? A : B, r = Math.max(ra, rb); ctx.ellipse(o.x, o.y, r, r*q, 0, 0, Math.PI*2); return; }
+  var an = Math.atan2(dy, dx), be = Math.acos(dr/d);
+  ctx.ellipse(A.x, A.y, ra, ra*q, 0, an + be, an - be + Math.PI*2); ctx.ellipse(B.x, B.y, rb, rb*q, 0, an - be, an + be); ctx.closePath();
+}
+function tv162Tank(c, zb, L, s, near, H, F, C){
+  var Q = TV162_C[tvZid() === 'haunted' ? 2 : lvPi()], cy = 0.25 + (H - 0.25)*0.50, ry = (H - 0.25)*0.52, rx = 0.49, CW = CAR_W;
+  var P = near ? [1, 0.74, 0.70, 0.40, 0.36, 0] : [1, 0], i, j, k, g, z0, z1, rib, col, a0 = ctx.globalAlpha;
+  for (i = 0; i < P.length - 1; i++){         /* far to near: shell, rib, shell, rib, shell */
+    z1 = zb + F*P[i]*L; z0 = Math.max(LV_NEAR, zb + F*P[i + 1]*L); if (z1 <= z0 + 1) break;
+    rib = i%2 === 1; k = rib ? 1.025 : 1; col = rib ? Q.rb : Q.sh;
+    lvPt(z0, c.x, cy, lvA); lvPt(z1, c.x, cy, lvB);
+    g = ctx.createLinearGradient(0, Math.min(lvA.y - ry*lvA.s, lvB.y - ry*lvB.s), 0, lvA.y + ry*lvA.s);
+    for (j = 0; j < 5; j++) g.addColorStop(TV162_ST[j], col[j]);
+    tv162Hull(lvA, lvB, rx*k, ry*k); ctx.fillStyle = g; ctx.fill();
+    if (near && s && !rib){                   /* the long reflection on the side that faces you */
+      var c0 = Math.cos(0.80)*rx*s, s0 = Math.sin(0.80)*ry, c1 = Math.cos(0.62)*rx*s, s1 = Math.sin(0.62)*ry;
+      ctx.beginPath(); ctx.moveTo(lvA.x + c0*lvA.s, lvA.y - s0*lvA.s); ctx.lineTo(lvB.x + c0*lvB.s, lvB.y - s0*lvB.s);
+      ctx.lineTo(lvB.x + c1*lvB.s, lvB.y - s1*lvB.s); ctx.lineTo(lvA.x + c1*lvA.s, lvA.y - s1*lvA.s); ctx.closePath(); ctx.fillStyle = Q.sp; ctx.fill();
+    }
+  }
+  if (s) tv161F(lvPath(zb, L, c.x + s*CW*0.5, 0, F, 0.235, 0.275, 1), C.yS);                              /* the yellow rail along the frame, like the box truck's */
+  ctx.globalAlpha = a0;
+}
+/* ---- end build 162 block ---- */
+/* ---------------------------------------------------------------
+   BUILD 163 - THE LIMO'S CABIN, SOLID YELLOW CARS, A BIGGER SHOWROOM SIGN (Carlos's 162 notes, 12-22)
+   1. THE LIMO: its 3D cabin follows its back design, the way 161's taxi does: the sides lean in from 0.40 to 0.29 car widths
+      exactly like the sedan's back (tvSedan's cabin), a boot, a sloped back window (the pink glow / the two people inside are
+      on it now), a sloped nose end. 138's cabin was a straight box behind a slanted flat back. The back face paints the body
+      only (tv3B, like the taxi's). Each side is drawn where it faces you (a leaning side also shows from behind).
+   2. THE YELLOW CARS (checker cab, mini cab, works pickup, stripe racer) are solid along their whole 3D body, like the trucks
+      in 162: TV162.cars = true (460 instead of the back 215), the limo's rules: the front 75 % of the side = no penalty.
+   3. SHOWROOM on the carrier: the text 15 % bigger (its fun frame comes from the next mockup).
+   4. The neon limo's VIP plate: text and plate 50 % bigger.
+   B163 false = 162.
+--------------------------------------------------------------- */
+var B163 = true;
+var TV163 = { show:1.15, vip:1.50, k0:0.40, k1:0.60, h0:0.398, h1:0.29, c:[0.042, 0.088, 0.770, 0.822] };   /* boot | back window | roof | windscreen (shares of the length) */
+var TV163_SP = [{lA:[], lB:[]}, {lA:[], lB:[]}], TV163_R = [];
+TV162.cars = B163;
+function tv163Hw(k){ return TV163.h0 + (TV163.h1 - TV163.h0)*(k - TV163.k0)/(TV163.k1 - TV163.k0); }        /* the cabin's half width at height k */
+function tv163Kt(f){                          /* the cabin's height at a share f of the length */
+  var c = TV163.c, u = f < c[1] ? (f - c[0])/(c[1] - c[0]) : (f > c[2] ? (c[3] - f)/(c[3] - c[2]) : 1);
+  return TV163.k0 + (TV163.k1 - TV163.k0)*clamp(u, 0, 1);
+}
+function tv163Runs(c, zb, L, s){              /* where the leaning side s (-1 left, 1 right) faces you: runs [from, to] in TV163_R */
+  var n = 0, on = false, i, f1, f2, z1, z2, q, a, b, N = LV_SLICES, C = TV163.c, w = C[3] - C[0], h0 = CAR_W*TV163.h0*s, h1 = CAR_W*TV163.h1*s, ax, ay;
+  for (i = 0; i <= N; i++){
+    a = false;
+    if (i < N){ f1 = C[0] + w*i/N; f2 = C[0] + w*(i + 1)/N; z1 = Math.max(LV_NEAR, zb + f1*L); z2 = zb + f2*L;
+      if (z2 > z1 + 1){ lvPt(z1, c.x + h0, TV163.k0, lvA); ax = lvA.x; ay = lvA.y; lvPt(z2, c.x + h0, TV163.k0, lvB); lvPt(z1, c.x + h1, TV163.k1, lvA);
+        q = (lvB.x - ax)*(lvA.y - ay) - (lvB.y - ay)*(lvA.x - ax); a = -s*q > 0.05; } }
+    if (a !== on){ b = C[0] + w*i/N; if (a) TV163_R[n*2] = b; else { TV163_R[n*2 + 1] = b; n++; } on = a; }
+  }
+  return n;
+}
+function tv163Wall(c, zb, L, s, fa, fb, k0, top, add){   /* a strip of the leaning side: from height k0 up to top (or the cabin's own outline, if lower) */
+  var n = Math.max(2, Math.ceil(lvN*(fb - fa)*1.6)), C = TV163.c, i, f, k, P = [], fs = Math.max(fa, (LV_NEAR - zb)/L);
+  if (fs >= fb) return false;
+  for (i = 0; i <= n; i++) P.push(fs + (fb - fs)*i/n);
+  for (i = 1; i < 3; i++) if (C[i] > fs && C[i] < fb) P.push(C[i]);
+  P.sort(function(a, b){ return a - b; });
+  if (!add) ctx.beginPath();
+  for (i = 0; i < P.length; i++){ lvPt(zb + P[i]*L, c.x + s*CAR_W*tv163Hw(k0), k0, lvA); if (i) ctx.lineTo(lvA.x, lvA.y); else ctx.moveTo(lvA.x, lvA.y); }
+  for (i = P.length - 1; i >= 0; i--){ k = Math.max(k0, Math.min(top, tv163Kt(P[i]))); lvPt(zb + P[i]*L, c.x + s*CAR_W*tv163Hw(k), k, lvA); ctx.lineTo(lvA.x, lvA.y); }
+  ctx.closePath(); return true;
+}
+function tv163Pt(c, zb, L, u, v, o){          /* a point on the back window: u -1..1 across, v 0 (bottom) .. 1 (top) */
+  var C = TV163.c, k = TV163.k0 + (TV163.k1 - TV163.k0)*v; return lvPt(zb + (C[0] + (C[1] - C[0])*v)*L, c.x + u*CAR_W*tv163Hw(k), k, o);
+}
+function tv163Pane(c, zb, L, v0, v1, u0, col){           /* a band of the back window from v0 to v1, u0 of its width */
+  var q = [[-u0, v0], [-u0, v1], [u0, v1], [u0, v0]], i; ctx.beginPath();
+  for (i = 0; i < 4; i++){ tv163Pt(c, zb, L, q[i][0], q[i][1], lvA); if (i) ctx.lineTo(lvA.x, lvA.y); else ctx.moveTo(lvA.x, lvA.y); }
+  ctx.closePath(); if (col){ ctx.fillStyle = col; ctx.fill(); }
+}
+function tv163Limo(c, zb, L, P){              /* the whole cabin, over the deck; the back face (the body) comes right after */
+  var B = c.lmk === 'B', C = TV163.c, k0 = TV163.k0, k1 = TV163.k1, CW = CAR_W, h1 = CW*TV163.h1, s, n, r, i, f, a, b, da = (C[2] - C[1])/6, g;
+  for (s = -1; s < 2; s += 2){
+    n = tv163Runs(c, zb, L, s);
+    for (r = 0; r < n; r++){ a = TV163_R[r*2]; b = TV163_R[r*2 + 1];
+      if (B && lvTop(zb, L, c.x + s*CW*TV163.h0, c.x + s*CW*(TV163.h0 + 0.06), Math.max(a, C[0]), Math.min(b, C[3]), k0 + 0.001, 10)){ ctx.fillStyle = P.winH; ctx.fill(); }   /* the light spilling onto the shoulder */
+      if (tv163Wall(c, zb, L, s, a, b, k0, k1)){ ctx.fillStyle = B ? P.pil : '#dcd7e8'; ctx.fill(); }
+      ctx.beginPath(); g = false;                /* six windows between the pillars */
+      for (i = 0; i < 6; i++){ f = C[1] + i*da; var fa = Math.max(a, f + (i ? 0.007 : 0.002)), fb = Math.min(b, f + da - (i < 5 ? 0.007 : 0.002)); if (fb > fa + 0.004 && tv163Wall(c, zb, L, s, fa, fb, 0.425, 0.575, 1)) g = true; }
+      if (g){ ctx.fillStyle = B ? P.win : '#141019'; ctx.fill(); }
+    }
+  }
+  if (lvTop(zb, L, c.x - h1, c.x + h1, C[1], C[2], k1, 10)){ ctx.fillStyle = B ? P.bRoof : '#f6f3fb'; ctx.fill(); }            /* the roof */
+  if (B){                                       /* its lit sunroof panes between the pink rails */
+    ctx.beginPath(); for (i = 0; i < 5; i++){ f = 0.115 + i*0.131; lvTop(zb, L, c.x - CW*0.19, c.x + CW*0.19, f, f + 0.085, k1 + 0.001, 2, 1); } ctx.fillStyle = P.win; ctx.fill();
+    ctx.beginPath(); lvTop(zb, L, c.x - h1, c.x - CW*0.23, C[1], C[2], k1 + 0.002, 10, 1); lvTop(zb, L, c.x + CW*0.23, c.x + h1, C[1], C[2], k1 + 0.002, 10, 1); ctx.fillStyle = P.pk; ctx.fill();
+  }
+  if (zb + C[0]*L < LV_NEAR + 4) return;        /* the back window is behind you already */
+  tv163Pane(c, zb, L, 0, 1, 1, B ? P.pil : '#ece8f4');
+  if (B){ tv163Pt(c, zb, L, 0, 0.5, lvB); ctx.lineWidth = Math.max(1, lvB.s*0.04); ctx.strokeStyle = P.pk; ctx.lineJoin = 'round'; ctx.stroke(); }
+  tv163Pane(c, zb, L, 0.10, 0.86, 0.86, B ? P.win : '#17112a');
+  tv163Pt(c, zb, L, 0, 0.45, lvB);
+  if (lvB.s >= 22){
+    if (B){                                     /* two people */
+      ctx.fillStyle = 'rgba(24,12,34,.72)'; ctx.beginPath();
+      for (i = -1; i < 2; i += 2){ tv163Pt(c, zb, L, i*0.36, 0.48, lvA); ctx.moveTo(lvA.x + lvA.s*0.055, lvA.y); ctx.arc(lvA.x, lvA.y, lvA.s*0.055, 0, Math.PI*2); tv163Pt(c, zb, L, i*0.36, 0.10, lvB); ctx.rect(lvB.x - lvB.s*0.085, lvA.y + lvA.s*0.035, lvB.s*0.17, Math.max(0, lvB.y - lvA.y - lvA.s*0.035)); }
+      ctx.fill();
+    } else {                                    /* the pink party light inside */
+      g = ctx.createRadialGradient(lvB.x, lvB.y, lvB.s*0.01, lvB.x, lvB.y, lvB.s*0.24); g.addColorStop(0, 'rgba(255,90,210,.60)'); g.addColorStop(1, 'rgba(255,90,210,0)'); tv163Pane(c, zb, L, 0.10, 0.86, 0.86, g);
+    }
+  }
+  if (tvState(c, zb).brk){                      /* the high brake light, at the top of the window */
+    tv163Pt(c, zb, L, 0, 0.93, lvA); ctx.save(); ctx.translate(lvA.x, lvA.y); ctx.scale(lvA.s, lvA.s); tvW = lvA.s; tvGlowRect(-0.13, -0.012, 0.26, 0.026, '#ff3a3a', 0.9); ctx.fillStyle = '#ffd0d0'; ctx.fillRect(-0.09, -0.006, 0.18, 0.013); ctx.restore();
+  }
+}
+/* ---- end build 163 block ---- */
+/* ---------------------------------------------------------------
+   BUILD 164 (12-22) - Carlos's picks from the rival mockup:
+   - RIVAL WRECKED leaves the pop-ups: a FOR SALE flyer slaps onto the lens in the middle, over the horizon
+     (the rival's own car on it, "only exploded once", tear-off numbers ripped at random), 3 s.
+   - it shows up with a rude horn (no RIVAL! pop-up); wrecked, the same horn dies.
+   - the carrier's SHOWROOM sign is a theatre marquee with running bulbs, 40 % bigger than 163's.
+   Off switch: B164 = false = 163.
+--------------------------------------------------------------- */
+var B164 = true;
+function b164(){ return B164 && b157(); }
+var RW164 = { size:[190, 230], t:3.0, fade:0.45, ang:-0.07, top:84, h0:264,       /* game px wide (Mac, phone), seconds; its bottom edge stays where the mockup's was: top + h0*k */
+  en:{ H:'FOR SALE', N:'RIVAL', L:'ONLY EXPLODED', B:['ONCE'],       P:'$0.99', T:'555-BOOM' },
+  es:{ H:'SE VENDE', N:'RIVAL', L:'SOLO EXPLOT\u00d3', B:['UNA', 'VEZ'], P:'$0.99', T:'555-PUM' } };
+var RW164_BOX = [-200, -128, 200, 162];         /* the art's box (design units, origin in the middle) */
+/* which of the ten numbers are gone (0 = ripped off): never evenly spaced, always a run and a single, like a real one on a lamp post */
+var RW164_RIP = ['1100101110', '1011100101', '0110111001', '1110010110', '1001110101', '1101110010', '0111010011', '1010011101'];
+
+function rwT(g, s, x, y, sz, col, o){           /* one line of text; returns the size it really got (o.max = the widest it may be) */
+  o = o || {}; var fam = o.mono ? FM156 : FD156, wt = o.wt || 900;
+  g.font = wt + ' ' + sz + 'px ' + fam;
+  if (o.max){ var w = g.measureText(s).width; if (w > o.max){ sz = sz*o.max/w; g.font = wt + ' ' + sz.toFixed(1) + 'px ' + fam; } }
+  g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot);
+  g.textAlign = o.al || 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, 0, 0); g.restore(); return sz;
+}
+function rwStar(g, x, y, n, r0, r1, a0){ var i, a, r; g.beginPath();
+  for (i = 0; i < n*2; i++){ a = (a0||0) + i*Math.PI/n; r = i%2 ? r1 : r0; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a)*r, y + Math.sin(a)*r); } g.closePath(); }
+function rwPuff(g, x, y, r, col){ g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x + r*0.95, y + r*0.25, r*0.72, 0, 7); g.arc(x - r*0.9, y + r*0.3, r*0.66, 0, 7); g.fill(); }
+function rw164Rnd(n){ var s = (n*7919 + 104729) % 2147483647; return function(){ s = (s*16807) % 2147483647; return (s - 1)/2147483646; }; }   /* its own stream, from the wreck's number: traffic + the rival's own stream stay untouched */
+function rw164Tabs(g, L, no){                    /* the tear-off numbers */
+  var R = rw164Rnd(no), P = RW164_RIP[(no*5 + 3) % RW164_RIP.length], n = P.length, W0 = 188, w = W0*2/n, y0 = 88, i, j, x, h, q, gone, hang = -1, side = 0;
+  var c = []; for (i = 0; i < n; i++) if (P[i] === '1' && ((i && P[i - 1] === '0') || (i < n - 1 && P[i + 1] === '0'))) c.push(i);
+  hang = c[Math.floor(R()*c.length)]; side = (hang < n - 1 && P[hang + 1] === '0') ? 1 : -1;            /* one is half torn and hangs into the gap beside it */
+  for (i = 0; i < n; i++){ x = -W0 + i*w; gone = P[i] === '0';
+    if (gone){                                                         /* what is left of a ripped one: a ragged stub */
+      h = 4 + R()*11; q = 5; g.fillStyle = '#fff7e2'; g.beginPath(); g.moveTo(x, y0 - 2); g.lineTo(x + w, y0 - 2);
+      for (j = q; j >= 0; j--) g.lineTo(x + w*j/q, y0 + Math.max(1, h*(0.35 + R()*0.9) + (j%2 ? 4 : -2))); g.closePath(); g.fill(); continue; }
+    h = 60 + R()*7; g.save();
+    if (i === hang){ g.translate(x + (side > 0 ? 0 : w), y0); g.rotate(-side*(0.24 + R()*0.10)); g.translate(side > 0 ? 0 : -w, 0); h -= 5; }
+    else { g.translate(x + w/2, y0); g.rotate((R() - 0.5)*0.05); g.translate(-w/2, 0); }
+    g.fillStyle = '#fff7e2'; g.fillRect(0, -2, w, h + 2); g.fillStyle = 'rgba(60,34,84,.16)'; g.fillRect(w - 1.6, 3, 1.6, h - 3);        /* the scissor cut */
+    rwT(g, L.T, w/2 + 0.5, h/2 + 2, 15, '#3a2f55', {rot:-Math.PI/2, max:h - 9, mono:true, wt:800}); g.restore(); }
+}
+function rw164Art(g, L, lk, no){                 /* the flyer */
+  var W0 = 188, tx = 69, tw = 226, s2, s3, two = L.B.length > 1, i;
+  rw164Tabs(g, L, no);
+  g.fillStyle = '#fff7e2'; cshPath(g, -W0, -116, W0*2, 205, 7); g.fill();
+  g.strokeStyle = 'rgba(40,20,60,.35)'; g.lineWidth = 1.4; g.setLineDash([5,4]); g.beginPath(); g.moveTo(-W0, 88); g.lineTo(W0, 88); g.stroke(); g.setLineDash([]);
+  g.save(); cshPath(g, -W0, -116, W0*2, 205, 7); g.clip(); g.fillStyle = '#ff2f4b'; g.fillRect(-W0, -116, W0*2, 63); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(-W0, -57, W0*2, 4);
+  rwT(g, L.H, 0, -84, 59, '#ffffff', {max:340});
+  rwPuff(g, -162, -22, 14, 'rgba(70,62,96,.55)'); rwPuff(g, -66, -32, 11, 'rgba(70,62,96,.45)');
+  stkGameArt(g, 116, function(){ ctx.translate(-116, 78); tvRivalLive({lk:lk}, 116, false); });                 /* the rival itself: its own paint, face and topper */
+  g.restore();
+  g.lineJoin = 'miter'; g.lineCap = 'butt'; for (i = 0; i < 2; i++){ g.strokeStyle = i ? '#0d0914' : 'rgba(255,247,226,.55)'; g.lineWidth = i ? 7.5 : 11;       /* the crack: thick, with a pale rim so it shows on a dark car too */
+    g.beginPath(); g.moveTo(-172, 24); g.lineTo(-151, 42); g.lineTo(-163, 50); g.lineTo(-139, 73); g.stroke(); } g.lineJoin = 'round';
+  g.save(); g.translate(-79, 52); g.rotate(-0.5); g.scale(1.3, 1.3); g.fillStyle = '#ffc9a1'; cshPath(g, -20, -7, 40, 14, 6); g.fill(); g.fillStyle = '#e39b6b'; g.fillRect(-7, -7, 14, 14); g.restore();     /* a band-aid */
+  rwT(g, L.N, tx, two ? -32 : -27, two ? 36 : 41, '#15101f', {max:two ? 150 : 166});
+  s2 = rwT(g, L.L, tx, two ? 0 : 9, 32, '#15101f', {max:tw});                                           /* as wide as the column lets it */
+  if (two){ s3 = Math.max(42, s2*1.3); for (i = 0; i < 2; i++) rwT(g, L.B[i], tx - 50, 32 + i*35.5, s3, '#ff2f4b', {max:126}); }
+  else rwT(g, L.B[0], tx - 47, 53, Math.max(48, s2*1.3), '#ff2f4b', {max:134});
+  g.save(); g.translate(138, two ? 58 : 59); g.fillStyle = 'rgba(21,16,31,.20)'; rwStar(g, 2, 3, 13, 45, 36, 0.1); g.fill(); g.fillStyle = '#ffd23f'; rwStar(g, 0, 0, 13, 45, 36, 0.1); g.fill();
+  rwT(g, L.P, 0, 1, 29, '#15101f', {rot:-0.16, max:71}); g.restore();
+  g.fillStyle = 'rgba(33,230,255,.55)'; for (i = -1; i <= 1; i += 2){ g.save(); g.translate(i*170, -112); g.rotate(i*0.62); g.fillRect(-32, -9, 64, 18); g.restore(); }       /* tape */
+}
+/* painted once per wreck, in four goes (the art, the white die-cut edge in two, the shadow), one a frame while the rival is still racing: no stutter at the wreck */
+var rw164S = null, rw164No = 0;
+function rw164Go(S){
+  var B = RW164_BOX, m = 13, R = S.k*S.d, cw = S.cw, ch = S.ch, i, a, g, mk = function(w, h){ var c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  if (S.st === 0){
+    S.art = mk(cw, ch); g = S.art.getContext('2d'); g.setTransform(R, 0, 0, R, (m - B[0])*R, (m - B[1])*R); g.lineJoin = 'round';
+    rw164Art(g, RW164[S.lg] || RW164.en, S.lk, S.no);
+  } else if (S.st < 3){                          /* the edge: the white silhouette stamped round, half of the stamps in each go */
+    if (S.st === 1){ S.sil = mk(cw, ch); g = S.sil.getContext('2d'); g.drawImage(S.art, 0, 0); g.drawImage(S.art, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); S.edge = mk(cw, ch); }
+    g = S.edge.getContext('2d'); for (i = S.st - 1; i < 24; i += 2){ a = i*Math.PI/12; g.drawImage(S.sil, Math.cos(a)*5.5*R, Math.sin(a)*5.5*R); }
+  } else {
+    var sw = Math.ceil(cw/6), sh = Math.ceil(ch/6), sd = mk(sw, sh), q = sd.getContext('2d'); q.drawImage(S.edge, 0, 0, sw, sh); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, sw, sh);
+    S.cv = mk(cw, ch); g = S.cv.getContext('2d'); g.globalAlpha = 0.5; g.drawImage(sd, 0, 0, sw, sh, 2*R, 5*R, sw*6, sh*6); g.globalAlpha = 1; g.drawImage(S.edge, 0, 0); g.drawImage(S.art, 0, 0);
+    S.art = S.sil = S.edge = null;
+  }
+  S.st++;
+}
+function rw164New(lk){                           /* a flyer to paint for this car, at today's size + language */
+  var B = RW164_BOX, w = RW164.size[TOUCH ? 1 : 0], d = sprD(), k = w/(B[2] - B[0]), R = k*d;
+  return {lk:lk, lg:lang, w:w, d:d, k:k, no:rw164No, st:0, cw:Math.ceil((B[2] - B[0] + 26)*R), ch:Math.ceil((B[3] - B[1] + 26)*R)};
+}
+function rw164Ok(S, lk){ return S && S.lk === lk && S.lg === lang && S.d === sprD() && S.w === RW164.size[TOUCH ? 1 : 0]; }
+function rw164Spr(lk){ if (!rw164Ok(rw164S, lk)) rw164S = rw164New(lk); while (rw164S.st < 4) rw164Go(rw164S); return rw164S; }
+var rw164 = null;                                /* the one on the lens: {t, lk} */
+function rw164Up(){ return !!rw164 && B164 && !learn && rw164.t < RW164.t - RW164.fade; }
+function rw164Hit(r){
+  if (!rw164No) rw164No = 1 + Math.floor(performance.now()) % 97;       /* not the same rips first every time */
+  rw164 = {t:0, lk:r.lk}; for (var i = 0; i < msgs.length; i++) msgs[i].h164 = 1;     /* a card already up runs out behind it */
+}
+function rw164Clear(){ rw164 = null; rw164S = null; }
+function rw164Step(dt){                          /* update(), only while playing (a pause freezes it) */
+  if (!B164) return;
+  if (rw164){ rw164.t += dt; if (rw164.t >= RW164.t){ rw164 = null; rw164S = null; rw164No++; } return; }
+  var r = rv157; if (!r || r.ph !== 'race' || !r.lk || r.t - r.t0 < 0.25) return;
+  if (!rw164Ok(rw164S, r.lk)) rw164S = rw164New(r.lk); else if (rw164S.st < 4) rw164Go(rw164S);
+}
+function rw164Draw(){                            /* render(), over the HUD + the lens stickers, under the dino's bite + the menus */
+  if (!rw164 || !B164) return;
+  if (state !== 'playing' && state !== 'paused'){ if (state === 'abduct' || state === 'gameover' || state === 'title') rw164Clear(); return; }
+  var F = RW164, t = rw164.t, s = rw164Spr(rw164.lk), out = F.t - F.fade, B = RW164_BOX;
+  var a = t > out ? Math.max(0, (F.t - t)/F.fade) : Math.min(1, t/0.05); if (a <= 0) return;
+  var sc = t < 0.12 ? 1.6 - t*5 : 1 + (t < 0.32 ? Math.sin((t - 0.12)*40)*0.025 : 0), q = t > out ? (t - out)/F.fade : 0;      /* slaps on, a little wobble; then slides down, fading */
+  var cy = F.top + F.h0*s.k - (B[3] - B[1])*s.k/2 + 34*q*q, w = s.cw/s.d, h = s.ch/s.d;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(W/2, cy); ctx.rotate(F.ang); ctx.scale(sc, sc); ctx.drawImage(s.cv, -w/2, -h/2, w, h); ctx.restore(); ctx.globalAlpha = 1;
+}
+/* the message card lives in the same place: good news waits behind the flyer and comes up when it goes; a warning sends the flyer away at once */
+function rw164Say(m){
+  if (!rw164Up()) return; var t = m.t || '', f = function(k){ return t.indexOf(T(k)) === 0; };
+  if (t && (f('T_CRASH') || f('T_TIMEOUT') || f('T_OD_ENDING') || f('T_RAMPAGE_ENDING'))) rw164.t = RW164.t - RW164.fade;
+  else if (t && (t === s157('RVC') || f('T_SIDE147') || f('T_REAR') || f('BEAM_HOLD'))) m.h164 = 1;          /* only true right now: not shown late */
+}
+
+/* ---- the sounds: into the EFFECTS bus (A.master), one gain in front = the level ---- */
+var K164 = { horn:0.0735, sadhorn:0.098 };       /* his "softer" (x0.7 of the mockup's) */
+function sfO164(D, t, type, F, dur, vol, o){     /* one voice: F = [[time, Hz], ...]; o: a attack, r release, vib [Hz, depth growing to the end] */
+  var c = A.ctx, os = c.createOscillator(), g = c.createGain(), i, l, lg;
+  os.type = type; os.frequency.setValueAtTime(F[0][1], t); for (i = 1; i < F.length; i++) os.frequency.exponentialRampToValueAtTime(F[i][1], t + F[i][0]);
+  if (o.vib){ l = c.createOscillator(); lg = c.createGain(); l.frequency.value = o.vib[0]; lg.gain.setValueAtTime(0.01, t); lg.gain.linearRampToValueAtTime(o.vib[1], t + dur); l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + 0.05); }
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + o.a); g.gain.setValueAtTime(vol, t + Math.max(o.a, dur - o.r)); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  os.connect(g); g.connect(D); os.onended = function(){ try{ g.disconnect(); if (lg) lg.disconnect(); }catch(_){} }; os.start(t); os.stop(t + dur + 0.05);
+}
+var SF164 = {
+  horn:function(t, D){                           /* a rude double honk: beep-BEEEP */
+    var c = A.ctx, L = c.createBiquadFilter(), P = c.createBiquadFilter(); L.type = 'lowpass'; L.frequency.value = 2600; L.Q.value = 0.8; P.type = 'peaking'; P.frequency.value = 900; P.Q.value = 1.2; P.gain.value = 6; P.connect(L); L.connect(D);
+    [[0, 0.11], [0.17, 0.52]].forEach(function(b){ [370, 466.2].forEach(function(f){ var F = [[0, f*0.955], [0.04, f], [Math.max(0.05, b[1] - 0.03), f*0.985]];
+      sfO164(P, t + b[0], 'sawtooth', F, b[1], 0.30, {a:0.008, r:0.035}); sfO164(P, t + b[0], 'square', F, b[1], 0.13, {a:0.008, r:0.035}); }); }); },
+  sadhorn:function(t, D){                        /* the same honk running out of battery */
+    var L = A.ctx.createBiquadFilter(); L.type = 'lowpass'; L.Q.value = 0.9; L.frequency.setValueAtTime(2400, t); L.frequency.exponentialRampToValueAtTime(520, t + 1.25); L.connect(D);
+    [370, 466.2].forEach(function(f){ var F = [[0, f], [0.22, f*0.98], [0.72, f*0.70], [1.25, f*0.36]]; sfO164(L, t, 'sawtooth', F, 1.25, 0.32, {a:0.01, r:0.25, vib:[6.5, 14]}); sfO164(L, t, 'square', F, 1.25, 0.13, {a:0.01, r:0.25}); });
+    [1.32, 1.44].forEach(function(d){ sfO164(L, t + d, 'sawtooth', [[0, 120], [0.07, 84]], 0.07, 0.5, {a:0.01, r:0.04}); }); }
+};
+function sfx164(name, pan){
+  if (!A || muted) return;
+  try{ var c = A.ctx, g = c.createGain(), P = null; g.gain.value = K164[name];
+    if (pan && c.createStereoPanner){ P = c.createStereoPanner(); P.pan.value = clamp(pan, -0.5, 0.5); g.connect(P); P.connect(A.master); } else g.connect(A.master);
+    SF164[name](c.currentTime + 0.01, g); setTimeout(function(){ try{ g.disconnect(); if (P) P.disconnect(); }catch(_){} }, 2600); }catch(e){}
+}
+function rv164Land(r){                           /* it lands: the thud stays, the horn instead of the buzz + the RIVAL! card */
+  blip(70, 0.18, 'sine', 0.22, rv157Pan(r.x)); sfx164('horn', rv157Pan(r.x)); }
+
+/* ---- the SHOWROOM marquee: its own sprite over the carrier's back, one per bulb step ---- */
+var SR164 = { k:1.4, n:3, ms:260 };              /* size (1 = 163's plate), bulb steps, ms a step */
+var SR164_C = [ {red:'#d81438', glow:'#ff3a5c', cream:'#fff4d2', bulb:'#ffe98a', bg:'#ffc93a', off:'#8a5a34', dot:'#ffffff', txt:'#c0102f', star:'#ffd23f'},
+                {red:'#0c5d60', glow:'#18756f', cream:'#c6c7cc', bulb:'#c0c2cf', bg:'#8a93c9', off:'#183033', dot:'#c9c9c9', txt:'#003c3f', star:'#c0c2cf'} ];    /* ALIEN PLAINS: raw, through its grade (it can't show yellow or a clean red: deeper red, white bulbs) */
+var sr164S = [[[],[],[]], [[],[],[]]], sr164St = 0, sr164Pi = 0;
+function sr164Geo(){ var k = SR164.k, pw = 0.47*k, ph = 0.102*k, f = 0.042*k; return {k:k, pw:pw, ph:ph, f:f, w:pw + 2*f, h:ph + 2*f, yb:-1.222, yt:-1.222 - ph - 2*f}; }
+var SR164_G = sr164Geo();
+function sr164Paint(){
+  var G = SR164_G, C = SR164_C[sr164Pi], K = G.k, s = sr164St, x0 = -G.w/2, px = -G.pw/2, py = G.yt + G.f, ky = 1/lvKY, i, a, q, n = 0, nx = 10;
+  ctx.shadowColor = C.glow; ctx.shadowBlur = blur(Math.min(14, tvW*0.12)); ctx.fillStyle = C.red; rr(x0, G.yt, G.w, G.h, 0.030*K); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-0.13*K, G.yt + 0.01); ctx.quadraticCurveTo(0, G.yt - 0.125*K, 0.13*K, G.yt + 0.01); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = C.star; ctx.beginPath(); for (i = 0; i < 8; i++){ a = i*Math.PI/4 - Math.PI/2; q = (i%2 ? 0.26 : 1)*0.036*K; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a)*q, G.yt - 0.022*K + Math.sin(a)*q*ky); } ctx.closePath(); ctx.fill();
+  rr(px, py, G.pw, G.ph, 0.010*K); ctx.fillStyle = C.cream; ctx.fill();
+  function bulb(x, y){ var on = (n + 3 - s)%3 !== 0, r = 0.0150*K; n++;
+    if (on){ ctx.shadowColor = C.bg; ctx.shadowBlur = blur(Math.min(12, tvW*0.09)); }
+    ctx.fillStyle = on ? C.bulb : C.off; ctx.beginPath(); ctx.ellipse(x, y, r, r*ky, 0, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    if (on && tvDet){ ctx.fillStyle = C.dot; ctx.beginPath(); ctx.ellipse(x - r*0.2, y - r*0.2*ky, r*0.45, r*0.45*ky, 0, 0, 7); ctx.fill(); } }
+  var bx = -G.w/2 + G.f/2, y0 = G.yt + G.f/2, y1 = G.yb - G.f/2;            /* round the frame, clockwise from the top left */
+  for (i = 0; i < nx; i++) bulb(bx - 2*bx*i/(nx - 1), y0); bulb(-bx, (y0 + y1)/2); for (i = nx - 1; i >= 0; i--) bulb(bx - 2*bx*i/(nx - 1), y1); bulb(bx, (y0 + y1)/2);
+  if (tvDet) tvText('SHOWROOM', 0, (G.yt + G.yb)/2 + 0.004, 0.0633*K, C.txt);
+}
+function sr164Draw(pi){                          /* inside lvCarrierBack's frame, after the glass */
+  var G = SR164_G, st = Math.floor(tvNow/SR164.ms)%SR164.n, s; sr164St = st; sr164Pi = pi;
+  s = tv7Get(sr164S[pi][st], -G.w/2 - 0.08, G.yt - 0.13*G.k, G.w/2 + 0.08, G.yb + 0.07, Math.min(18, tv7Us*0.16), sr164Paint);
+  if (s) sprBlit(s, 0, 0, 1); else sr164Paint();
+}
+function sr164Tick(){ for (var p = 0; p < 2; p++) for (var i = 0; i < SR164.n; i++) tv7Prune(sr164S[p][i]); }
+function sr164Part(){                            /* the same sign as a wreck part (wkPaint): 1 = its width */
+  var G = SR164_G, tw = tvW, ky = lvKY; ctx.save(); ctx.scale(1/G.w, 1/G.w); ctx.translate(0, -(G.yt + G.yb)/2); tvW = tw/G.w; lvKY = 1; sr164St = 0; sr164Pi = lvPi();
+  try{ sr164Paint(); } finally { tvW = tw; lvKY = ky; ctx.restore(); }
+}
+/* ---- end build 164 block ---- */
+
+
+
+
+
+
+
+
 
 var DINO151 = true;
 var KILL_DINO151 = 0.05;
@@ -13092,7 +14499,7 @@ function dinoAura151(w,h,fade){                    /* inside drawPlayerDino's tr
 var S150 = {en:{AGAIN:'TAP TO RACE AGAIN'}, es:{AGAIN:'TOCA PARA VOLVER A CORRER'}};
 function ovrTouch150(){ return OVR150 && TOUCH; }
 
-function stkLife(r){ return r.k==='car' ? STK_T.fly+STK_T.splat+STK_T.car : STK_T.fly+STK_T.splat+STK_T.hold+STK_T.fade; }
+function stkLife(r){ return (r.k==='car' && !r.o.stick) ? STK_T.fly+STK_T.splat+STK_T.car : STK_T.fly+STK_T.splat+STK_T.hold+STK_T.fade; }
 function stkStep144(dt){                                 /* update(), only while playing (a pause freezes them) */
   stkClock+=dt;
   for (var i=stkL.length-1;i>=0;i--){ var r=stkL[i], t0=r.t; r.t+=dt;
@@ -13218,7 +14625,7 @@ function stkDraw144(){                                   /* after drawHUD(): ove
     var x=r.ax, y=r.ay, sc=1, sx=1, sy=1, rot=r.rot, al=1, u, h, q, f;
     if (t<T.fly){ u=1-Math.pow(1-t/T.fly,3); x=r.x0+(r.ax-r.x0)*u; y=r.y0+(r.ay-r.y0)*u; sc=0.18+0.9*u; rot=r.rot+r.spin*2.4*(1-u); }
     else if (t<T.fly+T.splat){ u=(t-T.fly)/T.splat; h=Math.sin(u*Math.PI); sx=1+0.2*h; sy=1-0.17*h; sc=1.08-0.08*u; }
-    else if (r.k==='car'){ q=(t-T.fly-T.splat)/T.car; sc=1-0.65*q; y=r.ay+q*q*160; x=r.ax+r.dirX*q*40; rot=r.rot+r.spin*q*5; al=1-Math.max(0,(q-0.5)/0.5); }   /* it bounces off */
+    else if (r.k==='car' && !r.o.stick){ q=(t-T.fly-T.splat)/T.car; sc=1-0.65*q; y=r.ay+q*q*160; x=r.ax+r.dirX*q*40; rot=r.rot+r.spin*q*5; al=1-Math.max(0,(q-0.5)/0.5); }   /* it bounces off */
     else { h=t-T.fly-T.splat; y=r.ay+Math.min(h,T.hold)*(STK_SLIDE[r.k]||6); if (r.k==='orn') rot=r.rot+Math.sin(h*7)*0.12*Math.exp(-h*1.5);
       if (h>T.hold){ f=(h-T.hold)/T.fade; al=1-f;
         if (r.k==='alien'){ rot=r.rot+r.dirX*f*f*0.9; y+=f*f*70; sy=1-0.1*f; }       /* it peels off */
@@ -16974,7 +18381,7 @@ function drawHUD(){
     }
   }
 
-  if (state==='playing') drawBendWarning();
+  if (state==='playing' && !B164) drawBendWarning();      /* build 164: no bend arrows in the HUD (warnSlope still feeds the BEND card) */
 
   if (ofrOff() && state==='playing' && Math.floor(performance.now()/220)%2===0)
     glowText(T('OFF_ROAD'),W/2,H-72,TS.HERO,'#ffd23f','center',18);
@@ -16984,7 +18391,7 @@ function drawHUD(){
   if (learn && tut) drawTutPanel(); else { tutPanBox = null; tutPanBot = 0; }   /* build 124 */
   if (state!=='title') drawMessages();
   bhSync();                             /* build 126: the bend hint (a normal run) */
-  if (bh.a > 0 && state==='playing' && !learn && BH_ON) drawBendHint();
+  if (bh.a > 0 && state==='playing' && !learn && BH_ON && !rw164Up()) drawBendHint();
 }
 
 function iconHeart(cx,cy,sz){
@@ -17091,7 +18498,7 @@ var CHIP_SLOT = 1.16;   /* ...the horizontal slot it gets, box-relative  */
 var CHIP_LH   = 1.32;   /* ...and the row height it sits in, box-relative */
 var CHIP_NUM  = 1.60;   /* count text ("x3") as a share of the row unit      */
 function drawMessages(){
-  if (!msgs.length){ msgBox = null; return; }
+  if (!msgs.length || rw164Up()){ msgBox = null; return; }   /* build 164: not under the flyer */
   var i, j, alpha=0, MSG_MAXW=W*0.52;
 
   function layout(sc){
@@ -19458,11 +20865,13 @@ function render(){
   for (var q2=0;q2<blasts.length;q2++) sorted[nd++]=blasts[q2];
   nd=wrkList141(sorted,nd);            /* build 141: wreck parts */
   nd=csh152List(sorted,nd);            /* build 152: bills */
+  nd=rv157List(sorted,nd);             /* build 157: the carrier rival */
   if (sorted.length>nd) sorted.length=nd;
   hwSpookSort(sorted);                 /* build 87 */
   farFirst(sorted);
   for (var i=0;i<sorted.length;i++){
-    if (sorted[i].kind==='heart')     drawHeart(sorted[i]);
+    if (sorted[i].fl157 && B157)      rv157FlyDraw(sorted[i]);   /* build 157: a thrown power-up */
+    else if (sorted[i].kind==='heart')     drawHeart(sorted[i]);
     else if (sorted[i].kind==='bolt') drawBoost(sorted[i]);
     else if (sorted[i].kind==='dino') drawDinoPickup(sorted[i]);
     else if (sorted[i].isUfo)   drawUfo(sorted[i]);
@@ -19471,6 +20880,7 @@ function render(){
     else if (sorted[i].isSpook) drawSpook(sorted[i]);   /* build 87 */
     else if (sorted[i].isWrk)   drawWrk141(sorted[i]);  /* build 141 */
     else if (sorted[i].isCsh)   drawCsh152(sorted[i]);  /* build 152 */
+    else if (sorted[i].isRv157) rv157Draw(sorted[i]);   /* build 157 */
     else                        drawTraffic(sorted[i]);
   }
 
@@ -19486,6 +20896,7 @@ function render(){
   ctx.save();
   ctx.translate(sx,sy);
   fxDraw(0);                           /* build 83: effects on the ground, under the car */
+  if (B157) rv157MarkDraw();           /* build 157: the rival's arrow + health pips */
   drawPlayer();
   hwSpookNear();                       /* build 87 */
   drawNearMissPops();
@@ -19505,6 +20916,7 @@ function render(){
   if (B153 && cshFineAmt > 0 && cshFineT < CSH_FINE153.t && cshHudOn() && state!=='garage' && state!=='info' && state!=='sound') csh153Fine();   /* build 153: the fine's sign */
   if (unl154.L.length && (state==='playing' || state==='paused')) unl154Draw();   /* build 154: the unlock box */
   if (stkL.length) stkDraw144();         /* build 144: over the glass, under the menus */
+  if (rw164) rw164Draw();                /* build 164: the FOR SALE flyer, over those */
   if (B150.t>=0) bite150Draw();          /* build 150: the dino bite, over the HUD + stickers */
   if (state==='title'){   drawTitle(); drawMessages(); }   /* card on top (build 69) */
   if (state==='paused')   drawPause();
@@ -19747,7 +21159,7 @@ function tutLane(){
 }
 function tutCar(lane, dz, spd, sw){     /* build 124: sw = a yellow lane switcher (YELLOW) */
   var c = { z:position + Z_CAR + dz, lane:lane, x:LANES[lane], speed:spd,
-            color:ZN.traffic[(Math.random()*ZN.traffic.length)|0], passed:false,
+            color:tv161Col(ZN.traffic[(Math.random()*ZN.traffic.length)|0]), passed:false,
             weaver:!!sw, phase:sw ? 'wait' : null, sigT:0, moveT:0, sigDir:0, fromX:0, toLane:0,
             changeT:99, scripted:true };
   tvAssign(c);                          /* build 114 */
@@ -20582,7 +21994,7 @@ function bhStep(dt){
     bhDrift += dt;
     if (bhDrift >= BH_S){ bhDrift = BH_S; tutSave(); }
   }
-  if (learn) return;
+  if (learn || rw164Up()) return;      /* build 164: the BEND card waits behind the FOR SALE flyer too */
   var f = Math.max(Math.abs(curSlope), Math.abs(warnSlope))/S_PEAK;
   if (bh.on){
     bh.t += dt;
